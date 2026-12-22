@@ -6,15 +6,18 @@ Dépôt   : https://github.com/davidharputoglu/dogruluk
 
 Cet assistant d'installation est personnalisé :
  - Langue de l'installeur : choisissez-la sur la première page
-   (français, anglais, turc, allemand, italien, espagnol, portugais,
-   arabe, kazakh, ouzbek).
+   (anglais, français, arabe, italien, espagnol, portugais, turc,
+   azéri, kazakh, kirghize, ouzbek, turkmène, tatar, bachkir —
+   les mêmes 14 langues que l'application).
  - Répertoire : vous pouvez modifier le dossier de destination
    (par défaut C:\Program Files\Doğruluk).
  - Composants : application seule, fichiers d'exemple, environnement
-   Python dédié (.venv), téléchargement de Python si absent.
+   Python dédié (.venv + dépendances), téléchargement de Python 3.12
+   s'il est absent (64 bits ou ARM64).
+ - Port du serveur : 8000 par défaut, modifiable dans l'assistant.
 
 Après installation, Doğruluk démarre un petit serveur local et ouvre
-votre navigateur sur http://localhost:8000. Aucune donnée n'est envoyée
+votre navigateur sur http://localhost:<port>. Aucune donnée n'est envoyée
 sur Internet : tout reste sur votre machine.
 
 IMPORTANT : les calculs d'écarts sont indicatifs ; vérifiez-les avant

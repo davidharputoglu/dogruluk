@@ -39,23 +39,24 @@ Windows: double-click `scripts/run_windows.bat` (requires Python 3.10+).
 
 | Platform | Artifacts |
 |---|---|
-| **Windows** | installer `dogruluk-0.1-setup.exe` (Inno Setup) + `dogruluk-0.1-windows-portable.zip` |
-| **Linux** | `.deb` packages (amd64/arm64/armhf), `.rpm`, AppImage, `scripts/install.sh` script, source `.tar.gz` |
+| **Windows** | custom installer `dogruluk-0.1-setup.exe` (14 languages of the app: EN, FR, AR, IT, ES, PT + all Turkic languages; folder, components, port, Python if missing) + `dogruluk-0.1-windows-portable.zip` |
+| **Linux** | interactive `install.sh` (detects Debian/derivatives, Red Hat/derivatives, others; offers .deb, .rpm, AppImage or source) + `.deb` / `.rpm` / AppImage (amd64, arm64, armhf) + source `.tar.gz` |
 | **Docker / Portainer / Podman / NAS** | multi-arch image `ghcr.io/davidharputoglu/dogruluk:0.1` (amd64, arm/v7, arm64) + per-architecture `.tar.gz` archives for offline import (Synology, QNAP, TrueNAS, unRAID…) |
 | **Raspberry Pi 3 (ARMv7) and ARM64** | via armhf/arm64 `.deb`, `install.sh`, or the `linux/arm/v7` Docker image |
 
 Express Linux/RPi installation:
 
 ```bash
-sudo bash scripts/install.sh        # systemd service + port 8000
+curl -L https://raw.githubusercontent.com/davidharputoglu/dogruluk/main/scripts/install.sh | bash
+# (asks sudo automatically; or: sudo bash scripts/install.sh)
+# non-interactive: sudo bash scripts/install.sh --method deb --port 8000
 ```
 
-Docker (all platforms, including Portainer/Podman):
+Docker / Podman / Portainer (all platforms, including ARM):
 
 ```bash
-docker run -d --name dogruluk -p 8000:8000 \
-  -v dogruluk_data:/data -v dogruluk_exports:/exports \
-  ghcr.io/davidharputoglu/dogruluk:0.1
+docker compose up -d                # or: bash scripts/install_docker.sh (custom, interactive)
+# Portainer: Stacks -> Add stack -> paste docker-compose.yml -> Deploy
 ```
 
 ### Persistent settings ("Settings" page)
@@ -124,23 +125,24 @@ Le workflow `.github/workflows/build.yml` construit automatiquement, pour chaque
 
 | Plateforme | Artefacts |
 |---|---|
-| **Windows** | installeur `dogruluk-0.1-setup.exe` (Inno Setup) + `dogruluk-0.1-windows-portable.zip` |
-| **Linux** | paquets `.deb` (amd64/arm64/armhf), `.rpm`, AppImage, script `scripts/install.sh`, code source `.tar.gz` |
+| **Windows** | installeur personnalisé `dogruluk-0.1-setup.exe` (14 langues de l'application : EN, FR, AR, IT, ES, PT + toutes les langues turciques ; dossier, composants, port, Python si absent) + `dogruluk-0.1-windows-portable.zip` |
+| **Linux** | `install.sh` interactif (détecte Debian/dérivés, Red Hat/dérivés, autres ; propose .deb, .rpm, AppImage ou code source) + `.deb` / `.rpm` / AppImage (amd64, arm64, armhf) + code source `.tar.gz` |
 | **Docker / Portainer / Podman / NAS** | image multi-arch `ghcr.io/davidharputoglu/dogruluk:0.1` (amd64, arm/v7, arm64) + archives `.tar.gz` par architecture pour import hors-ligne (Synology, QNAP, TrueNAS, unRAID…) |
 | **Raspberry Pi 3 (ARMv7) et ARM64** | via `.deb` armhf/arm64, `install.sh`, ou l'image Docker `linux/arm/v7` |
 
 Installation express Linux/RPi :
 
 ```bash
-sudo bash scripts/install.sh        # service systemd + port 8000
+curl -L https://raw.githubusercontent.com/davidharputoglu/dogruluk/main/scripts/install.sh | bash
+# (demande sudo automatiquement ; ou : sudo bash scripts/install.sh)
+# sans menu : sudo bash scripts/install.sh --method deb --port 8000
 ```
 
-Docker (toutes plateformes, dont Portainer/Podman) :
+Docker / Podman / Portainer (toutes plateformes, dont ARM) :
 
 ```bash
-docker run -d --name dogruluk -p 8000:8000 \
-  -v dogruluk_data:/data -v dogruluk_exports:/exports \
-  ghcr.io/davidharputoglu/dogruluk:0.1
+docker compose up -d                # ou : bash scripts/install_docker.sh (installation personnalisée)
+# Portainer : Stacks → Add stack → coller docker-compose.yml → Deploy
 ```
 
 Sans accès réseau : téléchargez `dogruluk_0.1_linux-<arch>.tar.gz` depuis la Release,
@@ -210,23 +212,24 @@ Windows: `scripts/run_windows.bat` dosyasına çift tıklayın (Python 3.10+ ger
 
 | Platform | Artefaktlar |
 |---|---|
-| **Windows** | `dogruluk-0.1-setup.exe` kurucusu (Inno Setup) + `dogruluk-0.1-windows-portable.zip` |
-| **Linux** | `.deb` paketleri (amd64/arm64/armhf), `.rpm`, AppImage, `scripts/install.sh`, kaynak `.tar.gz` |
+| **Windows** | özelleştirilmiş `dogruluk-0.1-setup.exe` kurucusu (uygulamayla aynı 14 dil: EN, FR, AR, IT, ES, PT + tüm Türk dilleri; klasör, bileşenler, port, Python yoksa) + `dogruluk-0.1-windows-portable.zip` |
+| **Linux** | etkileşimli `install.sh` (Debian/türevleri, Red Hat/türevleri, diğerleri ; .deb, .rpm, AppImage veya kaynak seçimi) + `.deb` / `.rpm` / AppImage (amd64, arm64, armhf) + kaynak `.tar.gz` |
 | **Docker / Portainer / Podman / NAS** | çok mimarili imaj `ghcr.io/davidharputoglu/dogruluk:0.1` (amd64, arm/v7, arm64) + çevrimdışı içe aktarma için mimari başına `.tar.gz` arşivleri (Synology, QNAP, TrueNAS, unRAID…) |
 | **Raspberry Pi 3 (ARMv7) ve ARM64** | armhf/arm64 `.deb`, `install.sh` veya `linux/arm/v7` Docker imajı ile |
 
 Hızlı Linux/RPi kurulumu:
 
 ```bash
-sudo bash scripts/install.sh        # systemd hizmeti + port 8000
+curl -L https://raw.githubusercontent.com/davidharputoglu/dogruluk/main/scripts/install.sh | bash
+# (sudo'yu otomatik ister ; veya : sudo bash scripts/install.sh)
+# menüsüz : sudo bash scripts/install.sh --method deb --port 8000
 ```
 
-Docker (Portainer/Podman dahil tüm platformlar):
+Docker / Podman / Portainer (ARM dahil tüm platformlar):
 
 ```bash
-docker run -d --name dogruluk -p 8000:8000 \
-  -v dogruluk_data:/data -v dogruluk_exports:/exports \
-  ghcr.io/davidharputoglu/dogruluk:0.1
+docker compose up -d                # veya : bash scripts/install_docker.sh (özelleştirilmiş kurulum)
+# Portainer : Stacks → Add stack → docker-compose.yml içeriğini yapıştır → Deploy
 ```
 
 ### Kalıcı ayarlar («Ayarlar» sayfası)

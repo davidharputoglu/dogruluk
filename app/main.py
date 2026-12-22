@@ -50,7 +50,9 @@ def render(template: str, ctx: dict, request: Request | None = None):
     """
     req = request if request is not None else ctx.get("request")
     merged = {**(_lang_ctx(req) if req is not None else {}), **ctx, "request": req}
-    return templates.TemplateResponse(template, merged)
+    # Starlette >= 0.29 attend (request, nom, contexte) ; l'ancienne forme
+    # positionnelle (nom, contexte) est supprimée dans Starlette 1.x.
+    return templates.TemplateResponse(req, template, merged)
 
 
 @app.get("/langue")

@@ -1,29 +1,30 @@
-# Deux editions avec deux noms differents (choix client) :
-#  - veriffact-public : edition publique, nom "VerifFact"
-#  - veriffact-prive  : edition privee,   nom "VerifFact Pro"
+# Doğruluk — Docker / Podman / Portainer / NAS
+# Image multi-architecture : linux/amd64, linux/arm/v7 (Raspberry Pi 3), linux/arm64.
+# Docker détecte automatiquement l'architecture de la machine.
+#
+# Démarrage : docker compose up -d   (ou docker-compose up -d, podman-compose up -d)
+# Personnalisation : copier .env.example en .env, ou définir les variables
+# dans Portainer (Stacks → Add stack → Environment variables).
+# Installation guidée : bash scripts/install_docker.sh
 services:
-  veriffact-public:
-    build: .
-    image: veriffact:latest
-    container_name: veriffact-public
+  dogruluk:
+    image: ${DOGRULUK_IMAGE:-ghcr.io/davidharputoglu/dogruluk:0.1}
+    container_name: ${DOGRULUK_CONTAINER_NAME:-dogruluk}
     environment:
-      VDF_EDITION: public
-      VDF_APP_NAME: VerifFact          # <- changer le nom public ici
-    ports: ["8080:8000"]
+      VDF_EDITION: ${VDF_EDITION:-public}
+      VDF_APP_NAME: ${VDF_APP_NAME:-Doğruluk}
+      VDF_TOLERANCE: ${VDF_TOLERANCE:-0.01}
+      VDF_HOST: 0.0.0.0
+      VDF_PORT: 8000
+      VDF_DATA_DIR: /data
+      VDF_EXPORT_DIR: /exports
+    ports:
+      - "${DOGRULUK_PORT:-8000}:8000"
     volumes:
-      - ./data/public:/data
-      - ./exports/public:/exports
+      - dogruluk_data:/data
+      - dogruluk_exports:/exports
     restart: unless-stopped
 
-  veriffact-prive:
-    build: .
-    image: veriffact:latest
-    container_name: veriffact-prive
-    environment:
-      VDF_EDITION: prive
-      VDF_APP_NAME: VerifFact Pro      # <- changer le nom prive ici
-    ports: ["8081:8000"]
-    volumes:
-      - ./data/prive:/data
-      - ./exports/prive:/exports
-    restart: unless-stopped
+volumes:
+  dogruluk_data:
+  dogruluk_exports:

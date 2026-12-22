@@ -1,0 +1,22 @@
+[Unit]
+Description=Doğruluk — vérificateur de devis & factures (David HARPUTOGLU — aidé par IA)
+After=network-online.target
+Wants=network-online.target
+# Limite les redémarrages en boucle : 5 essais max en 5 minutes.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Environment=VDF_DATA_DIR=/var/lib/dogruluk
+Environment=VDF_EXPORT_DIR=/var/lib/dogruluk/exports
+Environment=VDF_HOST=0.0.0.0
+Environment=VDF_PORT=8000
+Environment=VDF_EDITION=public
+ExecStart=/usr/bin/dogruluk
+WorkingDirectory=/opt/dogruluk
+Restart=on-failure
+RestartSec=30
+User=root
+
+[Install]
+WantedBy=multi-user.target

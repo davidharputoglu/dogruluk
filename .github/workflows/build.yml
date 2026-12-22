@@ -2,10 +2,11 @@ name: build-packages
 
 # Doğruluk v0.1 — David HARPUTOGLU (aidé par IA)
 # Construit à chaque tag v* :
-#   Windows  : installeur .exe (Inno Setup) + version portable .zip
-#   Linux    : paquets .deb / .rpm, AppImage, script .sh, code source
+#   Windows  : installeur personnalisé .exe (Inno Setup 6) + version portable .zip
+#   Linux    : .deb / .rpm / AppImage (Python inclus) / installeur .sh interactif / code source
+#              pour amd64, arm64 et armhf (Raspberry Pi 3, ARMv7)
 #   Docker   : image multi-arch amd64 / arm/v7 (Raspberry Pi 3) / arm64
-#              poussée sur ghcr.io + .tar.gz téléchargeables (Portainer, Podman, NAS)
+#              poussée sur ghcr.io + archives .tar.gz hors-ligne (Portainer, Podman, NAS)
 on:
   push:
     tags: ["v*"]
@@ -17,118 +18,196 @@ permissions:
 
 env:
   VERSION: "0.1"            # version figée à 0.1 jusqu'à demande explicite de l'éditeur
+  IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
-  # ---------------- 1. Linux : deb, rpm, AppImage, sources ---------------- #
+  # ---------------- 1. Linux : deb, rpm, AppImage, sources (3 architectures) ---------------- #
   linux:
     runs-on: ubuntu-22.04
     strategy:
+      fail-fast: false
       matrix:
-        arch: [amd64, arm64, armhf]     # armhf = Raspberry Pi 3 (ARMv7)
+        include:
+          - arch: amd64
+            deb: amd64
+            rpm: x86_64
+            appimage: x86_64
+            pbs: x86_64-unknown-linux-gnu
+            wheel: manylinux2014_x86_64
+          - arch: arm64
+            deb: arm64
+            rpm: aarch64
+            appimage: aarch64
+            pbs: aarch64-unknown-linux-gnu
+            wheel: manylinux2014_aarch64
+          - arch: armhf
+            deb: armhf
+            rpm: armv7hl
+            appimage: armhf
+            pbs: armv7-unknown-linux-gnueabihf
+            wheel: manylinux2014_armv7l
     steps:
       - uses: actions/checkout@v4
 
-      - name: Préparer l'arborescence de paquet
+      - name: Préparer le contenu du paquet
         run: |
-          set -e
-          mkdir -p pkgroot/opt/dogruluk pkgroot/usr/bin
-          rsync -a --exclude '.git' --exclude 'data' --exclude 'exports' ./ pkgroot/opt/dogruluk/
-          printf '#!/bin/sh\ncd /opt/dogruluk && exec python3 -m uvicorn app.main:app --host "${VDF_HOST:-0.0.0.0}" --port "${VDF_PORT:-8000}"\n' > pkgroot/usr/bin/dogruluk
-          chmod +x pkgroot/usr/bin/dogruluk
+          set -euo pipefail
+          rm -rf pkgroot
+          mkdir -p pkgroot/opt/dogruluk pkgroot/usr/bin pkgroot/lib/systemd/system
+          rsync -a \
+            --exclude '.git' --exclude '.github' --exclude 'data' --exclude 'exports' \
+            --exclude 'tests' --exclude '.venv' --exclude '__pycache__' --exclude '*.pyc' \
+            --exclude 'installer/windows/Output' \
+            ./ pkgroot/opt/dogruluk/
+          mkdir -p pkgroot/opt/dogruluk/data pkgroot/opt/dogruluk/exports
+          install -m 755 packaging/linux/dogruluk-launcher.sh pkgroot/usr/bin/dogruluk
+          install -m 644 packaging/linux/dogruluk.service pkgroot/lib/systemd/system/dogruluk.service
 
-      - name: Paquet .deb (${{ matrix.arch }})
+      - name: Paquet .deb (${{ matrix.deb }})
         run: |
-          set -e
-          D=build-deb; mkdir -p $D/DEBIAN
-          cp -r pkgroot $D/
-          printf 'Package: dogruluk\nVersion: %s\nSection: utils\nPriority: optional\nArchitecture: %s\nDepends: python3 (>=3.9), python3-venv, git\nMaintainer: David HARPUTOGLU <kasparof57@gmail.com>\nHomepage: https://github.com/davidharputoglu/dogruluk\nDescription: Verificateur de devis et factures, tous fournisseurs\n  Dogruluk verifie ligne a ligne les factures contre vos listes de prix negociees, calcule les ecarts ((prix facture - prix convenu) x quantite), met de cote les articles sans prix de reference et recapitule les achats par chantier. Credits : David HARPUTOGLU - aide par IA.\n' "$VERSION" "${{ matrix.arch }}" > $D/DEBIAN/control
-          dpkg-deb --build --root-owner-group $D "dogruluk_${VERSION}_${{ matrix.arch }}.deb"
+          set -euo pipefail
+          D=build-deb
+          rm -rf "$D"
+          mkdir -p "$D/DEBIAN"
+          cp -a pkgroot/. "$D/"
+          cat > "$D/DEBIAN/control" <<EOF
+          Package: dogruluk
+          Version: ${VERSION}
+          Section: utils
+          Priority: optional
+          Architecture: ${{ matrix.deb }}
+          Depends: python3 (>= 3.9), python3-venv, python3-pip, ca-certificates
+          Maintainer: David HARPUTOGLU <kasparof57@gmail.com>
+          Homepage: https://github.com/davidharputoglu/dogruluk
+          Description: Verificateur de devis et factures, tous fournisseurs
+           Dogruluk verifie ligne a ligne les factures contre vos listes de prix negociees,
+           calcule les ecarts et recapitule les achats par chantier.
+           Credits : David HARPUTOGLU - aide par IA.
+          EOF
+          install -m 755 packaging/linux/postinst.sh "$D/DEBIAN/postinst"
+          install -m 755 packaging/linux/prerm.sh "$D/DEBIAN/prerm"
+          dpkg-deb --build --root-owner-group "$D" "dogruluk_${VERSION}_${{ matrix.deb }}.deb"
+          ls -la dogruluk_*.deb
 
-      - name: Paquet .rpm (amd64)
-        if: matrix.arch == 'amd64'
+      - name: Paquet .rpm (${{ matrix.rpm }})
         run: |
-          sudo apt-get update && sudo apt-get install -y ruby ruby-dev rpm
-          sudo gem install fpm
-          fpm -s dir -t rpm -n dogruluk -v "$VERSION" -a x86_64 \
-              --url "https://github.com/davidharputoglu/dogruluk" \
-              --maintainer "David HARPUTOGLU <kasparof57@gmail.com>" \
-              -d "python3 >= 3.9" pkgroot=/
-          ls -la *.rpm
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ruby ruby-dev rpm
+          sudo gem install --no-document fpm
+          fpm -s dir -t rpm -n dogruluk -v "${VERSION}" --iteration 1 \
+            -a "${{ matrix.rpm }}" \
+            -p "dogruluk-${VERSION}-${{ matrix.rpm }}.rpm" \
+            --url "https://github.com/davidharputoglu/dogruluk" \
+            --maintainer "David HARPUTOGLU <kasparof57@gmail.com>" \
+            --license "Dogruluk License 1.0" \
+            --description "Verificateur de devis et factures, tous fournisseurs. David HARPUTOGLU - aide par IA." \
+            --depends python3 --depends python3-pip \
+            --after-install packaging/linux/postinst.sh \
+            --before-remove packaging/linux/prerm.sh \
+            pkgroot/opt/dogruluk=/opt/dogruluk \
+            pkgroot/usr/bin/dogruluk=/usr/bin/dogruluk \
+            pkgroot/lib/systemd/system/dogruluk.service=/usr/lib/systemd/system/dogruluk.service
+          ls -la dogruluk-*.rpm
 
-      - name: AppImage (amd64)
-        if: matrix.arch == 'amd64'
+      - name: AppImage (${{ matrix.appimage }}) avec Python et dépendances inclus
         run: |
-          set -e
-          # appimagetool avec un nom versionne (le "continuous" a change d'URL ; on passe par la release stable)
-          wget -qO appimagetool https://github.com/AppImage/AppImageKit/releases/download/13/appimagetool-x86_64.AppImage || \
-          wget -qO appimagetool https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          set -euo pipefail
+          rm -rf AppDir python.tar.gz appimagetool
+          mkdir -p AppDir/usr/opt/python AppDir/usr/opt/dogruluk
+
+          # 1) Python portable (python-build-standalone 20261215, CPython 3.12.16)
+          curl -fsSL -o python.tar.gz \
+            "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-${{ matrix.pbs }}-install_only.tar.gz"
+          tar xzf python.tar.gz -C AppDir/usr/opt/python --strip-components=1
+
+          # 2) Dépendances Python pour l'architecture cible (roues uniquement, cp312)
+          pip3 install --quiet --no-cache-dir --only-binary=:all: \
+            --platform "${{ matrix.wheel }}" --python-version 3.12 --implementation cp --abi cp312 \
+            --target "AppDir/usr/opt/python/lib/python3.12/site-packages" \
+            -r requirements.txt
+
+          # 3) Application, lanceur, icône et entrée bureau
+          rsync -a \
+            --exclude '.git' --exclude '.github' --exclude 'data' --exclude 'exports' \
+            --exclude 'tests' --exclude '.venv' --exclude '__pycache__' --exclude '*.pyc' \
+            --exclude 'installer/windows/Output' \
+            ./ AppDir/usr/opt/dogruluk/
+          install -m 755 packaging/linux/AppRun AppDir/AppRun
+          cp packaging/linux/dogruluk.svg AppDir/dogruluk.svg
+          cp packaging/linux/dogruluk.svg AppDir/.DirIcon
+          cp packaging/linux/dogruluk.desktop AppDir/dogruluk.desktop
+          chmod -R a+rX AppDir
+
+          # 4) Outil appimagetool (hôte x86_64) + runtime de l'architecture cible
+          curl -fsSL -o appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool
-          mkdir -p AppDir/usr
-          cp -r pkgroot/opt AppDir/usr/opt
-          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec python3 -m uvicorn app.main:app --app-dir "$HERE/usr/opt/dogruluk" --host 127.0.0.1 --port "${VDF_PORT:-8000}"\n' > AppDir/AppRun
-          chmod +x AppDir/AppRun
-          printf '[Desktop Entry]\nName=Doğruluk\nExec=AppRun\nType=Application\n' > AppDir/dogruluk.desktop
-          ARCH=x86_64 ./appimagetool --appimage-extract-and-run AppDir "dogruluk-${VERSION}.AppImage"
+          ARCH="${{ matrix.appimage }}" ./appimagetool --appimage-extract-and-run AppDir \
+            "dogruluk-${VERSION}-${{ matrix.appimage }}.AppImage"
+          ls -la dogruluk-*.AppImage
 
       - name: Archive du code source
         if: matrix.arch == 'amd64'
-        run: tar czf dogruluk-${VERSION}-source.tar.gz --exclude=.git --exclude=data --exclude=exports .
+        run: |
+          set -euo pipefail
+          tar czf "dogruluk-${VERSION}-source.tar.gz" \
+            --exclude='.git' --exclude='.github' --exclude='data' --exclude='exports' \
+            --exclude='tests' --exclude='.venv' --exclude='__pycache__' --exclude='*.pyc' .
+          ls -la dogruluk-*-source.tar.gz
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.arch }}
           path: |
             dogruluk_*.deb
-            *.rpm
-            *.AppImage
+            dogruluk-*.rpm
+            dogruluk-*.AppImage
             *-source.tar.gz
           if-no-files-found: warn
 
-  # ---------------- 2. Windows : setup.exe + portable.zip ------------------ #
+  # ---------------- 2. Windows : setup.exe personnalisé + portable.zip ------------------ #
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Zip portable (lancer scripts/run_windows.bat)
-        shell: pwsh
-        run: Compress-Archive -Path * -DestinationPath dogruluk-$env:VERSION-windows-portable.zip -Force
-
-      - name: Installeur .exe (Inno Setup 6 + tous les fichiers de langue)
+      - name: Version portable .zip
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          # Inno Setup 6 est deja present sur l'image windows-latest ; on s'assure que
-          # ISCC.exe existe, sinon on telecharge la derniere version.
+          $stage = "portable/dogruluk-$env:VERSION-windows-portable"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Path app, scripts, samples, requirements.txt, README.md, LICENSE, NOTICE -Destination $stage -Recurse
+          Copy-Item -Path installer/windows/run_portable.bat -Destination (Join-Path $stage "run_portable.bat")
+          Compress-Archive -Path "$stage/*" -DestinationPath "dogruluk-$env:VERSION-windows-portable.zip" -Force
+          Get-Item "dogruluk-$env:VERSION-windows-portable.zip"
+
+      - name: Installer la dernière version d'Inno Setup 6
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco upgrade innosetup --no-progress -y
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) {
-            $rel = Invoke-RestMethod 'https://api.github.com/repos/jruthowski/inno-releases/releases/latest'
-            Invoke-WebRequest $rel.assets[0].browser_download_url -OutFile inno.zip
-            Expand-Archive inno.zip -DestinationPath inno
-            $iscc = (Get-ChildItem inno -Recurse -Filter ISCC.exe)[0].FullName
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe introuvable après installation d'Inno Setup" }
+          & $iscc /? | Select-Object -First 1
+
+      - name: Compiler l'installeur personnalisé .exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iss = (Resolve-Path 'installer\windows\dogruluk.iss').Path
+          # Inno Setup 6 attend un script UTF-8 avec BOM pour les caractères turcs.
+          $utf8bom = New-Object Text.UTF8Encoding($true)
+          $txt = Get-Content $iss -Raw -Encoding UTF8
+          [IO.File]::WriteAllText($iss, $txt, $utf8bom)
+          Get-ChildItem 'installer\windows\languages\*.isl' | ForEach-Object {
+            $t = Get-Content $_.FullName -Raw -Encoding UTF8
+            [IO.File]::WriteAllText($_.FullName, $t, $utf8bom)
           }
-          # Fichiers de langue .isl : deja fournis par Inno Setup -> copies ;
-          # sinon telecharges depuis le depot officiel jruthowski/innosetup-translations.
-          # Une langue absente ne bloque pas le build (avertissement seulement).
-          $langDir = Join-Path (Split-Path $iscc) 'Languages'
-          New-Item -ItemType Directory -Force -Path $langDir | Out-Null
-          $srcLang = Join-Path (Split-Path (Split-Path $iscc)) 'Files\Languages'
-          if (-not (Test-Path $srcLang)) { $srcLang = Join-Path $env:RUNNER_TEMP 'isl-src' }
-          foreach ($f in @('French','Turkish','German','Italian','Spanish','Portuguese',
-                           'PortugueseBR','Arabic','NonUnicode/Kazakh','NonUnicode/Uzbek')) {
-            $name = $f -replace '.*/',''
-            $dst  = Join-Path $langDir ("{0}.isl" -f $name)
-            New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
-            if (Test-Path $dst) { continue }
-            $local = Join-Path $srcLang ("{0}.isl" -f $name)
-            if (Test-Path $local) { Copy-Item $local $dst; continue }
-            try {
-              Invoke-WebRequest "https://raw.githubusercontent.com/jruthowski/innosetup-translations/master/Languages/$f.isl" -OutFile $dst
-            } catch { Write-Warning "langue $name indisponible, installeur construit sans elle" }
-          }
-          & $iscc 'installer\windows\dogruluk.iss'
-          if ($LASTEXITCODE -ne 0) { throw 'Echec de la compilation Inno Setup' }
-          ls installer\windows\Output
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" $iss
+          if ($LASTEXITCODE -ne 0) { throw "Échec de la compilation Inno Setup" }
+          Get-ChildItem installer\windows\Output
 
       - uses: actions/upload-artifact@v4
         with:
@@ -136,7 +215,7 @@ jobs:
           path: |
             dogruluk-*-windows-portable.zip
             installer/windows/Output/*.exe
-          if-no-files-found: warn
+          if-no-files-found: error
 
   # ---------------- 3. Docker multi-arch (amd64/armv7/arm64) --------------- #
   docker:
@@ -151,24 +230,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build & push multi-arch
+      - name: Construire et pousser l'image multi-arch (amd64 / armv7 / arm64)
         uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm/v7,linux/arm64
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}:${{ env.VERSION }}
-            ghcr.io/${{ github.repository }}:latest
+            ${{ env.IMAGE }}:${{ env.VERSION }}
+            ${{ env.IMAGE }}:latest
 
-      - name: Export des images en .tar (import offline NAS/Portainer/Podman)
+      - name: Exporter les images par architecture (.tar.gz hors-ligne)
         run: |
-          set -e
+          set -euo pipefail
           for P in "amd64:amd64" "armv7:arm/v7" "arm64:arm64"; do
-            N="${P%%:*}"; A="${P##*:}"
-            docker buildx build --platform linux/$A --load \
-              -t dogruluk:$N . 2>/dev/null || true
-            docker save dogruluk:$N | gzip > dogruluk-${VERSION}_linux-$N.tar.gz
+            N="${P%%:*}"
+            A="${P##*:}"
+            docker buildx build --platform "linux/${A}" --load -t "${IMAGE}:${VERSION}" .
+            docker save "${IMAGE}:${VERSION}" | gzip > "dogruluk-${VERSION}_linux-${N}.tar.gz"
           done
           ls -la dogruluk_*.tar.gz
 
@@ -176,15 +255,26 @@ jobs:
         with:
           name: docker-images
           path: dogruluk_*.tar.gz
+          if-no-files-found: error
 
   # ---------------- 4. Release GitHub -------------------------------------- #
   release:
     needs: [linux, windows, docker]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-22.04
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
+
+      - name: Préparer les fichiers autonomes (installeur .sh, compose)
+        run: |
+          set -euo pipefail
+          cp scripts/install.sh "install.sh"
+          cp scripts/install_docker.sh "install-docker.sh"
+          cp docker-compose.yml "dogruluk-${VERSION}-docker-compose.yml"
+
       - uses: softprops/action-gh-release@v2
         with:
           files: |
@@ -195,13 +285,28 @@ jobs:
             *windows-portable.zip
             *.exe
             dogruluk_*.tar.gz
+            dogruluk-*-docker-compose.yml
+            install.sh
+            install-docker.sh
           body: |
             ## Doğruluk v${{ env.VERSION }}
             Vérificateur de devis & factures, tous fournisseurs — Excel/CSV, PDF, Factur-X, UBL, CII.
             Éditeur : **David HARPUTOGLU — aidé par IA** · Contact : kasparof57@gmail.com
             Version figée à 0.1 (décision éditeur).
 
-            - Linux/RPi 3+ : `sudo bash scripts/install.sh` (ou .deb / .rpm / AppImage ci-joints)
-            - Windows : installeur `.exe` ou version portable `.zip` (double-cliquer `scripts/run_windows.bat`)
-            - Docker / Portainer / Podman / NAS : `docker pull ghcr.io/davidharputoglu/dogruluk:0.1`
-              ou importer le `dogruluk_*.tar.gz` de votre architecture (amd64 / arm-v7 RPi3 / arm64)
+            ### Windows
+            - `dogruluk-0.1-setup.exe` : installeur personnalisé (langue, dossier, composants, port, Python si absent)
+            - `dogruluk-0.1-windows-portable.zip` : version portable (`scripts\run_windows.bat` ou `run_portable.bat`)
+
+            ### Linux / Raspberry Pi 3 (amd64, arm64, armhf)
+            - `install.sh` : installeur interactif (détecte Debian/dérivés, Red Hat/dérivés, autres ;
+              propose .deb, .rpm, AppImage ou code source ; port personnalisable)
+              `curl -L https://github.com/davidharputoglu/dogruluk/releases/latest/download/install.sh | bash`
+            - Paquets `.deb` (`amd64`, `arm64`, `armhf`), `.rpm` (`x86_64`, `aarch64`, `armv7hl`),
+              AppImages (`x86_64`, `aarch64`, `armhf`, Python et dépendances inclus), code source `.tar.gz`.
+
+            ### Docker / Podman / Portainer / NAS
+            - Image multi-arch : `docker pull ghcr.io/davidharputoglu/dogruluk:0.1`
+            - `dogruluk-0.1-docker-compose.yml` (Docker Compose, Podman Compose, Portainer → Stacks → Add stack)
+            - `install-docker.sh` : installeur interactif (Docker, Podman, Portainer, import hors-ligne)
+            - Archives hors-ligne : `dogruluk_0.1_linux-amd64.tar.gz`, `...-armv7.tar.gz` (Raspberry Pi 3), `...-arm64.tar.gz`

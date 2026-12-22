@@ -1,10 +1,17 @@
 @echo off
 rem ============================================================
-rem  Dogruluk v0.1 - demarrage rapide Windows (version portable)
-rem  Telechargez Python 3.10+ depuis https://python.org (cochez
-rem  "Add python.exe to PATH"), puis double-cliquez sur ce fichier.
+rem  Dogruluk v0.1 - demarrage rapide Windows (portable)
+rem  Double-cliquez ce fichier (ou scripts\run_windows.bat).
+rem  Necessite Python 3.10+ (https://python.org, cocher
+rem  "Add python.exe to PATH").
 rem ============================================================
 cd /d "%~dp0"
+if not exist "app\main.py" if exist "..\app\main.py" cd /d "%~dp0.."
+
+set "PORT=8000"
+if exist "port.txt" set /p PORT=<port.txt
+if "%PORT%"=="" set "PORT=8000"
+set "VDF_PORT=%PORT%"
 
 where python >nul 2>nul
 if errorlevel 1 (
@@ -22,7 +29,7 @@ if not exist ".venv" (
 echo [2/3] Installation des dependances...
 ".venv\Scripts\python" -m pip install --no-cache-dir -q -r requirements.txt
 
-echo [3/3] Demarrage de Dogruluk (v0.1) - David HARPUTOGLU, aide par IA
-echo Ouvrez http://localhost:8000 dans votre navigateur.
-start "" http://localhost:8000
-".venv\Scripts\python" -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+echo [3/3] Demarrage de Dogruluk v0.1 sur http://localhost:%PORT%
+echo (Fermez cette fenetre pour arreter le serveur.)
+start "" "http://localhost:%PORT%"
+".venv\Scripts\python" -m uvicorn app.main:app --host 127.0.0.1 --port %PORT%

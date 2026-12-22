@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Doğruluk
+Comment=Vérificateur de devis et factures
+Exec=AppRun
+Icon=dogruluk
+Terminal=false
+Categories=Office;Finance;

@@ -1,13 +1,15 @@
-; Doğruluk v0.1 — installeur Windows (Inno Setup 6)
+; Doğruluk v0.1 — installeur Windows personnalisé (Inno Setup 6.3+)
 ; Éditeur : David HARPUTOGLU — aidé par IA — kasparof57@gmail.com
-; Installation personnalisée : choix de la langue, du répertoire, des composants.
+; Personnalisation : langue, dossier de destination, composants, port du serveur local.
+; Les fichiers de langue .isl sont fournis dans le sous-dossier languages\ du dépôt.
+
 #define MyAppName "Doğruluk"
 #define MyAppVersion "0.1"
 #define MyAppPublisher "David HARPUTOGLU"
 #define MyAppURL "https://github.com/davidharputoglu/dogruluk"
 
 [Setup]
-AppId={{B4E1D2F0-9C3A-4D77-8A5E-D06RULUK01}
+AppId={{8F3C2A54-7B1E-4D2A-9C63-5E0A1B7D4F21}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
@@ -33,38 +35,40 @@ PrivilegesRequiredOverridesAllowed=dialog
 UninstallDisplayIcon={app}\installer\windows\dogruluk.ico
 SetupIconFile=dogruluk.ico
 
-[Languages]
-; L'utilisateur choisit la langue de l'installeur sur la première page.
-; Les .isl manquants dans votre version d'Inno Setup doivent être téléchargés
-; via « Tools → Download custom language files » (ou copiés dans compiler:Languages).
-Name: "french";       MessagesFile: "compiler:Languages\French.isl"
+; Langues demandées par l'éditeur : anglais, français, arabe, italien, espagnol,
+; portugais + toutes les langues turciques (turc, azéri, kazakh, kirghize, ouzbek,
+; turkmène, tatar, bachkir).
+; Les fichiers incomplets/anciens sont précédés de Default.isl (texte anglais en secours).
 Name: "english";      MessagesFile: "compiler:Default.isl"
-Name: "turkish";      MessagesFile: "compiler:Languages\Turkish.isl"
-Name: "german";       MessagesFile: "compiler:Languages\German.isl"
-Name: "italian";      MessagesFile: "compiler:Languages\Italian.isl"
-Name: "spanish";      MessagesFile: "compiler:Languages\Spanish.isl"
-Name: "portuguese";   MessagesFile: "compiler:Languages\Portuguese.isl"
-Name: "portuguesebr"; MessagesFile: "compiler:Languages\PortugueseBR.isl"
-Name: "arabic";       MessagesFile: "compiler:Languages\Arabic.isl"
-; Kazakh et Ouzbek sont disponibles en langage « non Unicode » (Inno Setup 6) :
-Name: "kazakh";       MessagesFile: "compiler:Languages\NonUnicode\Kazakh.isl"
-Name: "uzbek";        MessagesFile: "compiler:Languages\NonUnicode\Uzbek.isl"
+Name: "french";       MessagesFile: "languages\French.isl"
+Name: "arabic";       MessagesFile: "languages\Arabic.isl"
+Name: "italian";      MessagesFile: "languages\Italian.isl"
+Name: "spanish";      MessagesFile: "languages\Spanish.isl"
+Name: "portuguese";   MessagesFile: "languages\Portuguese.isl"
+Name: "turkish";      MessagesFile: "languages\Turkish.isl"
+Name: "azerbaijani";  MessagesFile: "compiler:Default.isl,languages\Azerbaijani.isl"
+Name: "kazakh";       MessagesFile: "compiler:Default.isl,languages\Kazakh.isl"
+Name: "kyrgyz";       MessagesFile: "compiler:Default.isl,languages\Kyrgyz.isl"
+Name: "uzbek";        MessagesFile: "languages\Uzbek.isl"
+Name: "turkmen";      MessagesFile: "compiler:Default.isl,languages\Turkmen.isl"
+Name: "tatar";        MessagesFile: "compiler:Default.isl,languages\Tatar.isl"
+Name: "bashkir";      MessagesFile: "compiler:Default.isl,languages\Bashkir.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked; OnlyBelowVersion: 6.1; Check: not IsAdminInstallMode
 
 [Components]
 ; Choix personnalisés : cochez/décochez selon vos besoins.
-Name: "app";              Description: "Application Doğruluk (code + interface web)"; Flags: fixed; Types: full custom
-Name: "app:samples";      Description: "Fichiers d'exemple (liste de prix, factures)"; Types: full
-Name: "deps:venv";        Description: "Environnement Python dédié (.venv + dépendances) — recommandé"; Types: full custom
-Name: "deps:python";      Description: "Télécharger et installer Python 3.12 embeddable si absent"; Types: full
+Name: "app";          Description: "Application Doğruluk (code + interface web)"; Flags: fixed; Types: full custom
+Name: "app_samples";  Description: "Fichiers d'exemple (liste de prix, facture)"; Types: full
+Name: "deps_venv";    Description: "Environnement Python dédié (.venv + dépendances)"; Types: full custom
+Name: "deps_python";  Description: "Télécharger et installer Python 3.12 s'il est absent"; Types: full
 
 [Files]
 Source: "..\..\*"; DestDir: "{app}"; \
-  Excludes: "..\..\..\..\.git\*,..\..\data\*,..\..\exports\*,..\..\tests\*,*.pyc,__pycache__\*"; \
+  Excludes: ".git\*,.github\*,.venv\*,tests\*,samples\*,*.pyc,__pycache__\*,installer\windows\Output\*,installer\windows\languages\*"; \
   Components: app; Flags: recursesubdirs ignoreversion
+Source: "..\..\samples\*"; DestDir: "{app}\samples"; Components: app_samples; Flags: recursesubdirs ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "..\..\NOTICE"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "run_portable.bat"; DestDir: "{app}"; Components: app; Flags: ignoreversion
@@ -79,7 +83,6 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\run_portable.bat"; \
   Comment: "Démarrer {#MyAppName} (ouvre http://localhost:8000)"; Components: app
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\run_portable.bat"; Tasks: desktopicon; Components: app
-Name: "{userappdata}\Microsoft\Internet Explorer\Quick Launch\{#MyAppName}"; Filename: "{app}\run_portable.bat"; Tasks: quicklaunchicon; Components: app
 
 [Registry]
 ; Mémorise la langue choisie pour l'installeur → utilisée au premier lancement de l'app.
@@ -89,62 +92,159 @@ Root: HKCU; Subkey: "Software\{#MyAppName}"; ValueType: string; ValueName: "Lang
 [Run]
 Filename: "{app}\run_portable.bat"; \
   Description: "Lancer {#MyAppName} maintenant"; \
-  Parameters: "--setup"; Flags: nowait postinstall skipifsilent; Components: app
+  Flags: nowait postinstall skipifsilent; Components: app
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\.venv"
+Type: files; Name: "{app}\port.txt"
 
 [Code]
-// ---------- Fonctions additionnelles Inno Setup (téléchargement Python) ----------
+var
+  PortPage: TInputQueryWizardPage;
+
 function GetDetectedLanguageCode(Param: String): String;
 begin
   case ActiveLanguage of
-    'french':       Result := 'fr';
-    'turkish':      Result := 'tr';
-    'german':       Result := 'de';
-    'italian':      Result := 'it';
-    'spanish':      Result := 'es';
-    'portuguese',
-    'portuguesebr': Result := 'pt';
-    'arabic':       Result := 'ar';
-    'kazakh':       Result := 'kk';
-    'uzbek':        Result := 'uz';
+    'french':      Result := 'fr';
+    'arabic':      Result := 'ar';
+    'italian':     Result := 'it';
+    'spanish':     Result := 'es';
+    'portuguese':  Result := 'pt';
+    'turkish':     Result := 'tr';
+    'azerbaijani': Result := 'az';
+    'kazakh':      Result := 'kk';
+    'kyrgyz':      Result := 'ky';
+    'uzbek':       Result := 'uz';
+    'turkmen':     Result := 'tk';
+    'tatar':       Result := 'tt';
+    'bashkir':     Result := 'ba';
   else
     Result := 'en';
   end;
 end;
 
+function IsArm64(): Boolean;
+begin
+  Result := CompareText(GetEnv('PROCESSOR_ARCHITECTURE'), 'ARM64') = 0;
+end;
+
 function PythonFound(): Boolean;
-var R: Integer;
+var
+  R: Integer;
 begin
   Result := (Exec('cmd.exe', '/c where py', '', SW_HIDE, ewWaitUntilTerminated, R) and (R = 0)) or
             (Exec('cmd.exe', '/c where python', '', SW_HIDE, ewWaitUntilTerminated, R) and (R = 0));
 end;
 
+function OnDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
+begin
+  Result := True;
+end;
+
 procedure InitializeWizard();
 begin
-  // Si Python est déjà présent, on décoche l'option de téléchargement.
+  PortPage := CreateInputQueryPage(wpSelectTasks,
+    'Paramètres du serveur', 'Port local de Doğruluk',
+    'Le serveur répondra sur http://localhost:<port>. Gardez 8000 sauf si ce port est déjà utilisé.');
+  PortPage.Add('Port :', False);
+  PortPage.Values[0] := '8000';
+
+  // Si Python est déjà présent, on décoche le téléchargement de Python.
   if PythonFound() then
-    WizardSelectComponents(False, False, False);
+    WizardSelectComponents('!deps_python');
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  P: Integer;
+begin
+  Result := True;
+  if (PortPage <> nil) and (CurPageID = PortPage.ID) then begin
+    P := StrToIntDef(Trim(PortPage.Values[0]), 0);
+    if (P < 1) or (P > 65535) then begin
+      MsgBox('Le port doit être un nombre entre 1 et 65535.', mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+procedure EnsurePython();
+var
+  Url, Dest: String;
+  Size: Int64;
+  ResultCode: Integer;
+begin
+  if PythonFound() then Exit;
+
+  if IsArm64() then
+    Url := 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-arm64.exe'
+  else
+    Url := 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe';
+  Dest := ExpandConstant('{tmp}\python-installer.exe');
+
+  Log('Téléchargement de Python 3.12 : ' + Url);
+
+  try
+    Size := DownloadTemporaryFile(Url, 'python-installer.exe', '', @OnDownloadProgress);
+  except
+    MsgBox('Téléchargement de Python impossible : ' + GetExceptionMessage + #13#10 +
+           'Installez Python 3.12 depuis https://www.python.org/downloads/ ' +
+           '(cochez "Add python.exe to PATH"), puis relancez Doğruluk.',
+           mbError, MB_OK);
+    Exit;
+  end;
+  Log('Installation silencieuse de Python 3.12 ...');
+  Exec(Dest, '/quiet InstallAllUsers=1 PrependPath=1 Include_test=0', '',
+       SW_SHOW, ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure CreateVenv();
+var
+  R: Integer;
+  AppDir, PyCmd, PipExe, PipArgs: String;
+begin
+  AppDir := ExpandConstant('{app}');
+  PyCmd := '';
+  if Exec('cmd.exe', '/c py -3 --version', '', SW_HIDE, ewWaitUntilTerminated, R) and (R = 0) then
+    PyCmd := 'py -3'
+  else if Exec('cmd.exe', '/c python --version', '', SW_HIDE, ewWaitUntilTerminated, R) and (R = 0) then
+    PyCmd := 'python'
+  else if FileExists(ExpandConstant('{commonpf}\Python312\python.exe')) then
+    PyCmd := '"' + ExpandConstant('{commonpf}\Python312\python.exe') + '"';
+
+  if PyCmd = '' then begin
+    Log('Python non détecté : l''environnement sera créé au premier lancement.');
+    Exit;
+  end;
+
+  Log('Création de l''environnement Python : ' + PyCmd);
+  if not (Exec('cmd.exe', '/c ' + PyCmd + ' -m venv "' + AppDir + '\.venv"',
+               AppDir, SW_HIDE, ewWaitUntilTerminated, R) and (R = 0)) then begin
+    Log('Création du venv impossible : elle sera refaite au premier lancement.');
+    Exit;
+  end;
+
+  PipExe := AppDir + '\.venv\Scripts\python.exe';
+  if not FileExists(PipExe) then Exit;
+  PipArgs := '-m pip install --no-cache-dir --disable-pip-version-check -q -r "' + AppDir + '\requirements.txt"';
+  Log('Installation des dépendances Python ...');
+  Exec('cmd.exe', '/c "' + PipExe + '" ' + PipArgs, AppDir, SW_HIDE, ewWaitUntilTerminated, R);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  Url, Dest: String;
+  Port, PortFile: String;
 begin
-  if (CurStep = ssPostInstall) and
-     IsComponentSelected('deps:python') and (not PythonFound()) then
-  begin
-    // Téléchargement silencieux de Python 3.12 depuis python.org ;
-    // l'utilisateur final valide lui-même l'installeur (Add to PATH coché).
-    Url := 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe';
-    Dest := ExpandConstant('{tmp}\python-installer.exe');
-    if DownloadFile(Url, Dest, 0) then
-      Exec(Dest, '/quiet InstallAllUsers=1 PrependPath=1 Include_test=0', '',
-           SW_SHOW, ewWaitUntilTerminated, ResultCode)
-    else
-      MsgBox('Téléchargement de Python impossible. Installez-le manuellement depuis ' +
-             'https://www.python.org/downloads/ (cochez "Add python.exe to PATH"), ' +
-             'puis lancez run_portable.bat.', mbInformation, MBOK);
+  if CurStep = ssPostInstall then begin
+    Port := Trim(PortPage.Values[0]);
+    if Port = '' then Port := '8000';
+    PortFile := ExpandConstant('{app}\port.txt');
+    SaveStringToFile(PortFile, Port, False);
+
+    if WizardIsComponentSelected('deps_python') then
+      EnsurePython();
+
+    if WizardIsComponentSelected('deps_venv') then
+      CreateVenv();
   end;
 end;

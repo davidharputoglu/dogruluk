@@ -1,0 +1,21 @@
+#!/bin/sh
+# Doğruluk — AppRun (AppImage)
+# Utilise le Python portable et les dépendances embarqués dans l'AppImage.
+HERE="$(dirname "$(readlink -f "$0")")"
+PY="$HERE/usr/opt/python/bin/python3"
+
+export PYTHONHOME="$HERE/usr/opt/python"
+export PYTHONPATH="$HERE/usr/opt/dogruluk${PYTHONPATH:+:$PYTHONPATH}"
+
+if [ -z "${VDF_DATA_DIR:-}" ]; then
+  VDF_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/dogruluk/data"
+fi
+export VDF_DATA_DIR
+export VDF_EXPORT_DIR="${VDF_EXPORT_DIR:-$VDF_DATA_DIR/exports}"
+mkdir -p "$VDF_DATA_DIR" "$VDF_EXPORT_DIR"
+
+export VDF_HOST="${VDF_HOST:-127.0.0.1}"
+export VDF_PORT="${VDF_PORT:-8000}"
+
+exec "$PY" -m uvicorn app.main:app --app-dir "$HERE/usr/opt/dogruluk" \
+  --host "$VDF_HOST" --port "$VDF_PORT"
