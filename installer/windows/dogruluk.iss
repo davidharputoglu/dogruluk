@@ -1,10 +1,10 @@
-; Doğruluk v0.1 — installeur Windows personnalisé (Inno Setup 6.3+)
+; Doğruluk v0.1.1 — installeur Windows personnalisé (Inno Setup 6.3+)
 ; Éditeur : David HARPUTOGLU — aidé par IA — kasparof57@gmail.com
 ; Personnalisation : langue, dossier de destination, composants, port du serveur local.
 ; Les fichiers de langue .isl sont fournis dans le sous-dossier languages\ du dépôt.
 
 #define MyAppName "Doğruluk"
-#define MyAppVersion "0.1"
+#define MyAppVersion "0.1.1"
 #define MyAppPublisher "David HARPUTOGLU"
 #define MyAppURL "https://github.com/davidharputoglu/dogruluk"
 

@@ -1,6 +1,6 @@
 name: build-packages
 
-# Doğruluk v0.1 — David HARPUTOGLU (aidé par IA)
+# Doğruluk v0.1.1 — David HARPUTOGLU (aidé par IA)
 # Construit à chaque tag v* :
 #   Windows  : installeur personnalisé .exe (Inno Setup 6) + version portable .zip
 #   Linux    : .deb / .rpm / AppImage (Python inclus) / installeur .sh interactif / code source
@@ -17,7 +17,7 @@ permissions:
   packages: write
 
 env:
-  VERSION: "0.1"            # version figée à 0.1 jusqu'à demande explicite de l'éditeur
+  VERSION: "0.1.1"          # version publique en cours
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
@@ -305,11 +305,11 @@ jobs:
             ## Doğruluk v${{ env.VERSION }}
             Vérificateur de devis & factures, tous fournisseurs — Excel/CSV, PDF, Factur-X, UBL, CII.
             Éditeur : **David HARPUTOGLU — aidé par IA** · Contact : kasparof57@gmail.com
-            Version figée à 0.1 (décision éditeur).
+            Nouveauté 0.1.1 : nom de domaine local facultatif (`DOGRULUK_DOMAIN=toto.com`) dans Docker Compose, Podman et Portainer.
 
             ### Windows
-            - `dogruluk-0.1-setup.exe` : installeur personnalisé (langue, dossier, composants, port, Python si absent)
-            - `dogruluk-0.1-windows-portable.zip` : version portable (`scripts\run_windows.bat` ou `run_portable.bat`)
+            - `dogruluk-${{ env.VERSION }}-setup.exe` : installeur personnalisé (langue, dossier, composants, port, Python si absent)
+            - `dogruluk-${{ env.VERSION }}-windows-portable.zip` : version portable (`scripts\run_windows.bat` ou `run_portable.bat`)
 
             ### Linux / Raspberry Pi 3 (amd64, arm64, armhf)
             - `install.sh` : installeur interactif (détecte Debian/dérivés, Red Hat/dérivés, autres ;
@@ -319,7 +319,7 @@ jobs:
               AppImages (`x86_64`, `aarch64`, `armhf`, Python et dépendances inclus), code source `.tar.gz`.
 
             ### Docker / Podman / Portainer / NAS
-            - Image multi-arch : `docker pull ghcr.io/davidharputoglu/dogruluk:0.1`
-            - `dogruluk-0.1-docker-compose.yml` (Docker Compose, Podman Compose, Portainer → Stacks → Add stack)
+            - Image multi-arch : `docker pull ghcr.io/davidharputoglu/dogruluk:${{ env.VERSION }}`
+            - `dogruluk-${{ env.VERSION }}-docker-compose.yml` (Docker Compose, Podman Compose, Portainer → Stacks → Add stack)
             - `install-docker.sh` : installeur interactif (Docker, Podman, Portainer, import hors-ligne)
-            - Archives hors-ligne : `dogruluk_0.1_linux-amd64.tar.gz`, `...-armv7.tar.gz` (Raspberry Pi 3), `...-arm64.tar.gz`
+            - Archives hors-ligne : `dogruluk_${{ env.VERSION }}_linux-amd64.tar.gz`, `...-armv7.tar.gz` (Raspberry Pi 3), `...-arm64.tar.gz`

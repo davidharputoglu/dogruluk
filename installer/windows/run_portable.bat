@@ -1,6 +1,6 @@
 @echo off
 rem ============================================================
-rem  Dogruluk v0.1 - demarrage (installe ou version portable)
+rem  Dogruluk v0.1.1 - demarrage (installe ou version portable)
 rem  David HARPUTOGLU - aide par IA - kasparof57@gmail.com
 rem  Lit le port choisi pendant l'installation (port.txt).
 rem ============================================================
@@ -31,7 +31,7 @@ echo [2/3] Verification des dependances...
 ".venv\Scripts\python" -c "import uvicorn, fastapi" >nul 2>nul || ^
   ".venv\Scripts\python" -m pip install --no-cache-dir -q -r requirements.txt
 
-echo [3/3] Demarrage de Dogruluk v0.1 - http://localhost:%PORT%
+echo [3/3] Demarrage de Dogruluk v0.1.1 - http://localhost:%PORT%
 echo (Fermez cette fenetre pour arreter le serveur.)
 start "" "http://localhost:%PORT%"
 ".venv\Scripts\python" -m uvicorn app.main:app --host 127.0.0.1 --port %PORT%

@@ -8,7 +8,7 @@
 
 **Doğruluk — quote & invoice checker, all suppliers**
 
-**Version 0.1 (frozen until the publisher explicitly requests a change)**
+**Version 0.1.1 (adds the optional local domain name in Docker/Portainer settings)**
 **Publisher: David HARPUTOGLU — assisted by AI · Contact: kasparof57@gmail.com**
 **Public repository: https://github.com/davidharputoglu/dogruluk**
 
@@ -39,9 +39,9 @@ Windows: double-click `scripts/run_windows.bat` (requires Python 3.10+).
 
 | Platform | Artifacts |
 |---|---|
-| **Windows** | custom installer `dogruluk-0.1-setup.exe` (14 languages of the app: EN, FR, AR, IT, ES, PT + all Turkic languages; folder, components, port, Python if missing) + `dogruluk-0.1-windows-portable.zip` |
+| **Windows** | custom installer `dogruluk-0.1.1-setup.exe` (14 languages of the app: EN, FR, AR, IT, ES, PT + all Turkic languages; folder, components, port, Python if missing) + `dogruluk-0.1.1-windows-portable.zip` |
 | **Linux** | interactive `install.sh` (detects Debian/derivatives, Red Hat/derivatives, others; offers .deb, .rpm, AppImage or source) + `.deb` / `.rpm` / AppImage (amd64, arm64, armhf) + source `.tar.gz` |
-| **Docker / Portainer / Podman / NAS** | multi-arch image `ghcr.io/davidharputoglu/dogruluk:0.1` (amd64, arm/v7, arm64) + per-architecture `.tar.gz` archives for offline import (Synology, QNAP, TrueNAS, unRAID…) |
+| **Docker / Portainer / Podman / NAS** | multi-arch image `ghcr.io/davidharputoglu/dogruluk:0.1.1` (amd64, arm/v7, arm64) + per-architecture `.tar.gz` archives for offline import (Synology, QNAP, TrueNAS, unRAID…) |
 | **Raspberry Pi 3 (ARMv7) and ARM64** | via armhf/arm64 `.deb`, `install.sh`, or the `linux/arm/v7` Docker image |
 
 Express Linux/RPi installation:
@@ -59,6 +59,11 @@ docker compose up -d                # or: bash scripts/install_docker.sh (custom
 # Portainer: Stacks -> Add stack -> paste docker-compose.yml -> Deploy
 ```
 
+Custom local domain: set `DOGRULUK_DOMAIN=toto.com` in `.env` or Portainer (or
+`bash scripts/install_docker.sh --domain toto.com`), then point `toto.com` to
+the server IP in your local DNS (router, Pi-hole) or hosts file to open
+`http://toto.com:8000`. Use `DOGRULUK_PORT=80` for `http://toto.com`.
+
 ### Persistent settings ("Settings" page)
 
 Display name, language, default tolerance, currency, publisher/contact — stored in
@@ -66,7 +71,7 @@ the local SQLite database (`data/verif.db`), they take precedence over environme
 variables. The theme is remembered browser-side (localStorage + cookie).
 
 Technical environment variables: `VDF_APP_NAME`, `VDF_VERSION`, `VDF_EDITION`,
-`VDF_TOLERANCE`, `VDF_LANG`, `VDF_HOST`, `VDF_PORT`, `VDF_DATA_DIR`,
+`VDF_TOLERANCE`, `VDF_LANG`, `VDF_HOST`, `VDF_PORT`, `VDF_DOMAIN`, `VDF_DATA_DIR`,
 `VDF_EXPORT_DIR`, `VDF_AUTHOR_NAME`, `VDF_AUTHOR_EMAIL`.
 
 ### Tests
@@ -91,7 +96,7 @@ affiliated with nor endorsed by Point.P or any other supplier.
 
 **Doğruluk — vérificateur de devis & factures, tous fournisseurs**
 
-**Version 0.1 (figée jusqu'à demande explicite de l'éditeur)**
+**Version 0.1.1 (ajoute le nom de domaine local facultatif dans les paramètres Docker/Portainer)**
 **Éditeur : David HARPUTOGLU — aidé par IA · Contact : kasparof57@gmail.com**
 **Dépôt public : https://github.com/davidharputoglu/dogruluk**
 
@@ -125,9 +130,9 @@ Le workflow `.github/workflows/build.yml` construit automatiquement, pour chaque
 
 | Plateforme | Artefacts |
 |---|---|
-| **Windows** | installeur personnalisé `dogruluk-0.1-setup.exe` (14 langues de l'application : EN, FR, AR, IT, ES, PT + toutes les langues turciques ; dossier, composants, port, Python si absent) + `dogruluk-0.1-windows-portable.zip` |
+| **Windows** | installeur personnalisé `dogruluk-0.1.1-setup.exe` (14 langues de l'application : EN, FR, AR, IT, ES, PT + toutes les langues turciques ; dossier, composants, port, Python si absent) + `dogruluk-0.1.1-windows-portable.zip` |
 | **Linux** | `install.sh` interactif (détecte Debian/dérivés, Red Hat/dérivés, autres ; propose .deb, .rpm, AppImage ou code source) + `.deb` / `.rpm` / AppImage (amd64, arm64, armhf) + code source `.tar.gz` |
-| **Docker / Portainer / Podman / NAS** | image multi-arch `ghcr.io/davidharputoglu/dogruluk:0.1` (amd64, arm/v7, arm64) + archives `.tar.gz` par architecture pour import hors-ligne (Synology, QNAP, TrueNAS, unRAID…) |
+| **Docker / Portainer / Podman / NAS** | image multi-arch `ghcr.io/davidharputoglu/dogruluk:0.1.1` (amd64, arm/v7, arm64) + archives `.tar.gz` par architecture pour import hors-ligne (Synology, QNAP, TrueNAS, unRAID…) |
 | **Raspberry Pi 3 (ARMv7) et ARM64** | via `.deb` armhf/arm64, `install.sh`, ou l'image Docker `linux/arm/v7` |
 
 Installation express Linux/RPi :
@@ -145,8 +150,14 @@ docker compose up -d                # ou : bash scripts/install_docker.sh (insta
 # Portainer : Stacks → Add stack → coller docker-compose.yml → Deploy
 ```
 
-Sans accès réseau : téléchargez `dogruluk_0.1_linux-<arch>.tar.gz` depuis la Release,
-puis `docker load < dogruluk_0.1_linux-amd64.tar.gz` (fonctionne aussi avec Podman :
+Nom de domaine local personnalisé : définissez `DOGRULUK_DOMAIN=toto.com` dans
+`.env` ou Portainer (ou `bash scripts/install_docker.sh --domain toto.com`), puis
+faites pointer `toto.com` vers l'IP du serveur dans votre DNS local (routeur,
+Pi-hole) ou fichier hosts pour ouvrir `http://toto.com:8000`. Utilisez
+`DOGRULUK_PORT=80` pour `http://toto.com`.
+
+Sans accès réseau : téléchargez `dogruluk_0.1.1_linux-<arch>.tar.gz` depuis la Release,
+puis `docker load < dogruluk_0.1.1_linux-amd64.tar.gz` (fonctionne aussi avec Podman :
 `podman load`).
 
 ### Réglages persistants (page « Paramètres »)
@@ -156,7 +167,7 @@ la base SQLite locale (`data/verif.db`), ils priment sur les variables
 d'environnement. Le thème est mémorisé côté navigateur (localStorage + cookie).
 
 Variables d'environnement techniques : `VDF_APP_NAME`, `VDF_VERSION`,
-`VDF_EDITION`, `VDF_TOLERANCE`, `VDF_LANG`, `VDF_HOST`, `VDF_PORT`,
+`VDF_EDITION`, `VDF_TOLERANCE`, `VDF_LANG`, `VDF_HOST`, `VDF_PORT`, `VDF_DOMAIN`,
 `VDF_DATA_DIR`, `VDF_EXPORT_DIR`, `VDF_AUTHOR_NAME`, `VDF_AUTHOR_EMAIL`.
 
 ### Tests
@@ -181,7 +192,7 @@ affilié ni cautionné par Point.P ou tout autre fournisseur.
 
 **Doğruluk — teklif ve fatura denetleyicisi, tüm tedarikçiler**
 
-**Sürüm 0.1 (yayıncı açıkça talep edene kadar sabittir)**
+**Sürüm 0.1.1 (Docker/Portainer ayarlarında isteğe bağlı yerel alan adı ekler)**
 **Yayıncı: David HARPUTOGLU — yapay zekâ desteğiyle · İletişim: kasparof57@gmail.com**
 **Herkese açık depo: https://github.com/davidharputoglu/dogruluk**
 
@@ -212,9 +223,9 @@ Windows: `scripts/run_windows.bat` dosyasına çift tıklayın (Python 3.10+ ger
 
 | Platform | Artefaktlar |
 |---|---|
-| **Windows** | özelleştirilmiş `dogruluk-0.1-setup.exe` kurucusu (uygulamayla aynı 14 dil: EN, FR, AR, IT, ES, PT + tüm Türk dilleri; klasör, bileşenler, port, Python yoksa) + `dogruluk-0.1-windows-portable.zip` |
+| **Windows** | özelleştirilmiş `dogruluk-0.1.1-setup.exe` kurucusu (uygulamayla aynı 14 dil: EN, FR, AR, IT, ES, PT + tüm Türk dilleri; klasör, bileşenler, port, Python yoksa) + `dogruluk-0.1.1-windows-portable.zip` |
 | **Linux** | etkileşimli `install.sh` (Debian/türevleri, Red Hat/türevleri, diğerleri ; .deb, .rpm, AppImage veya kaynak seçimi) + `.deb` / `.rpm` / AppImage (amd64, arm64, armhf) + kaynak `.tar.gz` |
-| **Docker / Portainer / Podman / NAS** | çok mimarili imaj `ghcr.io/davidharputoglu/dogruluk:0.1` (amd64, arm/v7, arm64) + çevrimdışı içe aktarma için mimari başına `.tar.gz` arşivleri (Synology, QNAP, TrueNAS, unRAID…) |
+| **Docker / Portainer / Podman / NAS** | çok mimarili imaj `ghcr.io/davidharputoglu/dogruluk:0.1.1` (amd64, arm/v7, arm64) + çevrimdışı içe aktarma için mimari başına `.tar.gz` arşivleri (Synology, QNAP, TrueNAS, unRAID…) |
 | **Raspberry Pi 3 (ARMv7) ve ARM64** | armhf/arm64 `.deb`, `install.sh` veya `linux/arm/v7` Docker imajı ile |
 
 Hızlı Linux/RPi kurulumu:
@@ -232,6 +243,12 @@ docker compose up -d                # veya : bash scripts/install_docker.sh (öz
 # Portainer : Stacks → Add stack → docker-compose.yml içeriğini yapıştır → Deploy
 ```
 
+Özel yerel alan adı: `.env` veya Portainer içinde `DOGRULUK_DOMAIN=toto.com`
+ayarlayın (veya `bash scripts/install_docker.sh --domain toto.com`), ardından
+`toto.com` adını yerel DNS'inizde (yönlendirici, Pi-hole) veya hosts dosyanızda
+sunucu IP'sine yönlendirin: `http://toto.com:8000`. `http://toto.com` için
+`DOGRULUK_PORT=80` kullanın.
+
 ### Kalıcı ayarlar («Ayarlar» sayfası)
 
 Görünen ad, dil, varsayılan tolerans, para birimi, yayıncı/iletişim — yerel
@@ -239,7 +256,7 @@ SQLite veritabanında (`data/verif.db`) saklanır ve ortam değişkenlerine önc
 verir. Tema tarayıcı tarafında hatırlanır (localStorage + çerez).
 
 Teknik ortam değişkenleri: `VDF_APP_NAME`, `VDF_VERSION`, `VDF_EDITION`,
-`VDF_TOLERANCE`, `VDF_LANG`, `VDF_HOST`, `VDF_PORT`, `VDF_DATA_DIR`,
+`VDF_TOLERANCE`, `VDF_LANG`, `VDF_HOST`, `VDF_PORT`, `VDF_DOMAIN`, `VDF_DATA_DIR`,
 `VDF_EXPORT_DIR`, `VDF_AUTHOR_NAME`, `VDF_AUTHOR_EMAIL`.
 
 ### Testler

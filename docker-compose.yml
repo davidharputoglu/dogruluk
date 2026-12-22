@@ -5,14 +5,17 @@
 # Démarrage : docker compose up -d   (ou docker-compose up -d, podman-compose up -d)
 # Personnalisation : copier .env.example en .env, ou définir les variables
 # dans Portainer (Stacks → Add stack → Environment variables).
-# Installation guidée : bash scripts/install_docker.sh
+# Nom de domaine local facultatif : DOGRULUK_DOMAIN=toto.com (faites pointer
+# toto.com vers l'IP du serveur dans votre DNS local ou fichier hosts).
+# Installation guidée : bash scripts/install_docker.sh (option --domain)
 services:
   dogruluk:
-    image: ${DOGRULUK_IMAGE:-ghcr.io/davidharputoglu/dogruluk:0.1}
+    image: ${DOGRULUK_IMAGE:-ghcr.io/davidharputoglu/dogruluk:0.1.1}
     container_name: ${DOGRULUK_CONTAINER_NAME:-dogruluk}
     environment:
       VDF_EDITION: ${VDF_EDITION:-public}
       VDF_APP_NAME: ${VDF_APP_NAME:-Doğruluk}
+      VDF_DOMAIN: ${DOGRULUK_DOMAIN:-}
       VDF_TOLERANCE: ${VDF_TOLERANCE:-0.01}
       VDF_HOST: 0.0.0.0
       VDF_PORT: 8000

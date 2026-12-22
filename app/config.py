@@ -39,10 +39,9 @@ FEATURE_EMAIL_IMPORT = EDITION == "prive"      # a ajouter plus tard (boite mail
 FEATURE_WATCHED_FOLDER = EDITION == "prive"    # a ajouter plus tard (dossier surveille)
 FEATURE_PDF_EXPORT = True                      # export PDF des ecarts
 
-# Version figee a 0.1 jusqu'a demande explicite d'increment par l'utilisateur
-# (decision utilisateur 2026-11-04). Pour changer : modifier cette ligne ou
-# definir la variable d'environnement VDF_VERSION.
-VERSION = os.environ.get("VDF_VERSION", "0.1")
+# Version publique 0.1.1 (ajout du nom de domaine local facultatif).
+# Pour changer : modifier cette ligne ou definir la variable VDF_VERSION.
+VERSION = os.environ.get("VDF_VERSION", "0.1.1")
 
 # ---------------------------------------------------------------------------
 # Crédits / contact (modifiables via variables d'environnement)
@@ -65,3 +64,6 @@ DEFAULT_TOLERANCE = float(os.environ.get("VDF_TOLERANCE", "0.01"))
 
 HOST = os.environ.get("VDF_HOST", "0.0.0.0")
 PORT = int(os.environ.get("VDF_PORT", "8000"))
+
+# Nom de domaine local/public facultatif (ex. toto.com), expose par /api/info
+DOMAIN = os.environ.get("VDF_DOMAIN", "").strip().rstrip("/")

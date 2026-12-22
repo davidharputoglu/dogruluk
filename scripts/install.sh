@@ -17,7 +17,7 @@
 set -euo pipefail
 
 APP="dogruluk"
-VERSION="${DOGRULUK_VERSION:-0.1}"
+VERSION="${DOGRULUK_VERSION:-0.1.1}"
 TAG="${DOGRULUK_TAG:-v${VERSION}}"
 REPO_SLUG="${DOGRULUK_REPO_SLUG:-davidharputoglu/dogruluk}"
 RELEASE_URL="${DOGRULUK_RELEASE_URL:-https://github.com/${REPO_SLUG}/releases/download/${TAG}}"

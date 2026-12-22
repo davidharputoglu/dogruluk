@@ -12,18 +12,20 @@
 # Usage :
 #   bash install_docker.sh                       # interactif, image ghcr.io
 #   bash install_docker.sh --port 8080           # port personnalisé
-#   bash install_docker.sh --offline dogruluk-0.1_linux-armv7.tar.gz
+#   bash install_docker.sh --domain toto.com     # nom de domaine local
+#   bash install_docker.sh --offline dogruluk-0.1.1_linux-armv7.tar.gz
 #   bash install_docker.sh --runtime podman
 #   bash install_docker.sh --portainer           # génère une pile pour Portainer
 #   bash install_docker.sh --remove              # arrête et supprime le conteneur
 set -euo pipefail
 
 APP="dogruluk"
-VERSION="${DOGRULUK_VERSION:-0.1}"
+VERSION="${DOGRULUK_VERSION:-0.1.1}"
 IMAGE="${DOGRULUK_IMAGE:-ghcr.io/davidharputoglu/dogruluk:${VERSION}}"
 CONTAINER_NAME="dogruluk"
 DEFAULT_PORT="8000"
 PORT=""
+DOMAIN="${DOGRULUK_DOMAIN:-}"
 APP_NAME="Doğruluk"
 TOLERANCE="0.01"
 EDITION="public"
@@ -47,6 +49,7 @@ Options :
   --runtime <docker|podman|auto>   Moteur à utiliser (défaut : auto)
   --image <image:tag>              Image Docker (défaut : ${IMAGE})
   --port <numéro>                  Port publié sur l'hôte (défaut : ${DEFAULT_PORT})
+  --domain <domaine>               Nom de domaine local facultatif (ex. toto.com)
   --name <conteneur>               Nom du conteneur (défaut : ${CONTAINER_NAME})
   --app-name <nom>                 Nom affiché dans l'application (défaut : ${APP_NAME})
   --tolerance <montant>            Tolérance d'arrondi (défaut : ${TOLERANCE})
@@ -141,6 +144,18 @@ choose_values() {
     die "Port invalide : ${PORT} (attendu : 1 à 65535)."
   fi
   if interactive_allowed; then
+    DOMAIN="$(ask "Nom de domaine local (ex. toto.com, vide = aucun) [${DOMAIN}] : " "$DOMAIN")"
+  fi
+  DOMAIN="${DOMAIN#http://}"; DOMAIN="${DOMAIN#https://}"; DOMAIN="${DOMAIN%%/*}"; DOMAIN="${DOMAIN%.}"
+  if [ -n "$DOMAIN" ]; then
+    case "$DOMAIN" in
+      *[!A-Za-z0-9.-]*|.*|*.) die "Nom de domaine invalide : ${DOMAIN} (exemple : toto.com)" ;;
+    esac
+    if [ "${#DOMAIN}" -gt 253 ]; then
+      die "Nom de domaine trop long : ${DOMAIN}"
+    fi
+  fi
+  if interactive_allowed; then
     APP_NAME="$(ask "Nom affiché de l'application [${APP_NAME}] : " "$APP_NAME")"
     TOLERANCE="$(ask "Tolérance d'arrondi en devise [${TOLERANCE}] : " "$TOLERANCE")"
   fi
@@ -159,6 +174,7 @@ services:
     environment:
       VDF_EDITION: "${EDITION}"
       VDF_APP_NAME: "${APP_NAME}"
+      VDF_DOMAIN: "${DOMAIN}"
       VDF_TOLERANCE: "${TOLERANCE}"
       VDF_HOST: 0.0.0.0
       VDF_PORT: 8000
@@ -205,11 +221,18 @@ prepare_image() {
 }
 
 show_url() {
-  local ip
+  local ip url
   ip="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
   [ -n "$ip" ] || ip="localhost"
   echo ""
-  ok "Doğruluk est démarré : http://${ip}:${PORT} (ou http://localhost:${PORT})"
+  if [ -n "$DOMAIN" ]; then
+    url="http://${DOMAIN}"
+    [ "$PORT" = "80" ] || url="${url}:${PORT}"
+    ok "Doğruluk est démarré : ${url} (ou http://${ip}:${PORT})"
+    info "Domaine local : faites pointer ${DOMAIN} vers ${ip} dans votre DNS local (routeur, Pi-hole) ou fichier hosts."
+  else
+    ok "Doğruluk est démarré : http://${ip}:${PORT} (ou http://localhost:${PORT})"
+  fi
   info "Fichier compose : ${INSTALL_DIR}/docker-compose.yml"
   info "Données : volumes Docker dogruluk_data et dogruluk_exports (conservés aux mises à jour)."
   info "Arrêt : ${COMPOSE[*]} -f \"${INSTALL_DIR}/docker-compose.yml\" down"
@@ -238,6 +261,8 @@ main() {
       --image=*) IMAGE="${1#*=}"; shift ;;
       --port) PORT="${2:?Option --port : valeur manquante}"; shift 2 ;;
       --port=*) PORT="${1#*=}"; shift ;;
+      --domain) DOMAIN="${2:?Option --domain : valeur manquante}"; shift 2 ;;
+      --domain=*) DOMAIN="${1#*=}"; shift ;;
       --name) CONTAINER_NAME="${2:?Option --name : valeur manquante}"; shift 2 ;;
       --name=*) CONTAINER_NAME="${1#*=}"; shift ;;
       --app-name) APP_NAME="${2:?Option --app-name : valeur manquante}"; shift 2 ;;
@@ -280,6 +305,9 @@ main() {
     echo ""
     echo "L'image ${IMAGE} est multi-arch : amd64, arm/v7 (Raspberry Pi 3), arm64."
     echo "Port publié : ${PORT}. Données : volumes dogruluk_data et dogruluk_exports."
+    if [ -n "$DOMAIN" ]; then
+      echo "Domaine local : ${DOMAIN} (pointez ce nom vers l'IP du serveur dans votre DNS local ou fichier hosts)."
+    fi
     exit 0
   fi
 
