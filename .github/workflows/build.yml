@@ -151,10 +151,9 @@ jobs:
         if: matrix.arch == 'amd64'
         run: |
           set -euo pipefail
-          tar czf "dogruluk-${VERSION}-source.tar.gz" \
-            --exclude='.git' --exclude='.github' --exclude='data' --exclude='exports' \
-            --exclude='tests' --exclude='.venv' --exclude='__pycache__' --exclude='*.pyc' .
-          ls -la dogruluk-*-source.tar.gz
+          git archive --format=tar.gz --prefix="dogruluk-${VERSION}/" \
+            -o "dogruluk-${VERSION}-source.tar.gz" HEAD
+          ls -la dogruluk-${VERSION}-source.tar.gz
 
       - uses: actions/upload-artifact@v4
         with:
@@ -247,7 +246,7 @@ jobs:
             N="${P%%:*}"
             A="${P##*:}"
             docker buildx build --platform "linux/${A}" --load -t "${IMAGE}:${VERSION}" .
-            docker save "${IMAGE}:${VERSION}" | gzip > "dogruluk-${VERSION}_linux-${N}.tar.gz"
+            docker save "${IMAGE}:${VERSION}" | gzip > "dogruluk_${VERSION}_linux-${N}.tar.gz"
           done
           ls -la dogruluk_*.tar.gz
 

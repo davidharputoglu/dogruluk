@@ -39,6 +39,7 @@ SetupIconFile=dogruluk.ico
 ; portugais + toutes les langues turciques (turc, azéri, kazakh, kirghize, ouzbek,
 ; turkmène, tatar, bachkir).
 ; Les fichiers incomplets/anciens sont précédés de Default.isl (texte anglais en secours).
+[Languages]
 Name: "english";      MessagesFile: "compiler:Default.isl"
 Name: "french";       MessagesFile: "languages\French.isl"
 Name: "arabic";       MessagesFile: "languages\Arabic.isl"
