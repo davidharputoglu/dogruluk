@@ -39,9 +39,9 @@ FEATURE_EMAIL_IMPORT = EDITION == "prive"      # a ajouter plus tard (boite mail
 FEATURE_WATCHED_FOLDER = EDITION == "prive"    # a ajouter plus tard (dossier surveille)
 FEATURE_PDF_EXPORT = True                      # export PDF des ecarts
 
-# Version publique 0.1.1 (ajout du nom de domaine local facultatif).
+# Version publique 0.1.2 (mise a jour automatique silencieuse + verification SHA-256).
 # Pour changer : modifier cette ligne ou definir la variable VDF_VERSION.
-VERSION = os.environ.get("VDF_VERSION", "0.1.1")
+VERSION = os.environ.get("VDF_VERSION", "0.1.2")
 
 # ---------------------------------------------------------------------------
 # Crédits / contact (modifiables via variables d'environnement)
@@ -67,3 +67,17 @@ PORT = int(os.environ.get("VDF_PORT", "8000"))
 
 # Nom de domaine local/public facultatif (ex. toto.com), expose par /api/info
 DOMAIN = os.environ.get("VDF_DOMAIN", "").strip().rstrip("/")
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return max(0, int(os.environ.get(name, str(default))))
+    except (TypeError, ValueError):
+        return default
+
+
+# Mise a jour automatique et silencieuse (activee par defaut ; VDF_AUTO_UPDATE=0 pour desactiver)
+AUTO_UPDATE = os.environ.get("VDF_AUTO_UPDATE", "1").strip().lower() not in ("0", "false", "no", "off")
+UPDATE_INTERVAL = _env_int("VDF_UPDATE_INTERVAL", 21600)          # verification toutes les 6 heures
+UPDATE_STARTUP_DELAY = _env_int("VDF_UPDATE_STARTUP_DELAY", 60)  # attente au demarrage
+UPDATE_REPO = os.environ.get("VDF_UPDATE_REPO", "davidharputoglu/dogruluk").strip().strip("/")

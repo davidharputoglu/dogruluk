@@ -4,6 +4,15 @@
 HERE="$(dirname "$(readlink -f "$0")")"
 PY="$HERE/usr/opt/python/bin/python3"
 
+# Mode d'installation pour la mise a jour automatique integree.
+case "$HERE" in
+  */squashfs-root)
+    export VDF_INSTALL_MODE="${VDF_INSTALL_MODE:-appimage-system}"
+    export VDF_INSTALL_DIR="${VDF_INSTALL_DIR:-$(dirname "$HERE")}" ;;
+  *)
+    export VDF_INSTALL_MODE="${VDF_INSTALL_MODE:-appimage}" ;;
+esac
+
 export PYTHONHOME="$HERE/usr/opt/python"
 export PYTHONPATH="$HERE/usr/opt/dogruluk${PYTHONPATH:+:$PYTHONPATH}"
 

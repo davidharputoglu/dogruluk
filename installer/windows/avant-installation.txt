@@ -1,4 +1,4 @@
-Doğruluk v0.1.1 — Vérificateur de devis et factures
+Doğruluk v0.1.2 — Vérificateur de devis et factures
 
 Éditeur : David HARPUTOGLU (aidé par IA)
 Contact : kasparof57@gmail.com

@@ -12,6 +12,8 @@ Environment=VDF_EXPORT_DIR=/var/lib/dogruluk/exports
 Environment=VDF_HOST=0.0.0.0
 Environment=VDF_PORT=8000
 Environment=VDF_EDITION=public
+Environment=VDF_AUTO_UPDATE=1
+Environment=VDF_UPDATE_INTERVAL=21600
 ExecStart=/usr/bin/dogruluk
 WorkingDirectory=/opt/dogruluk
 Restart=on-failure

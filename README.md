@@ -8,7 +8,7 @@
 
 **Doğruluk — quote & invoice checker, all suppliers**
 
-**Version 0.1.1 (adds the optional local domain name in Docker/Portainer settings)**
+**Version 0.1.2 (adds automatic silent updates and SHA-256 verification of downloads)**
 **Publisher: David HARPUTOGLU — assisted by AI · Contact: kasparof57@gmail.com**
 **Public repository: https://github.com/davidharputoglu/dogruluk**
 
@@ -39,9 +39,9 @@ Windows: double-click `scripts/run_windows.bat` (requires Python 3.10+).
 
 | Platform | Artifacts |
 |---|---|
-| **Windows** | custom installer `dogruluk-0.1.1-setup.exe` (14 languages of the app: EN, FR, AR, IT, ES, PT + all Turkic languages; folder, components, port, Python if missing) + `dogruluk-0.1.1-windows-portable.zip` |
+| **Windows** | custom installer `dogruluk-0.1.2-setup.exe` (14 languages of the app: EN, FR, AR, IT, ES, PT + all Turkic languages; folder, components, port, Python if missing) + `dogruluk-0.1.2-windows-portable.zip` |
 | **Linux** | interactive `install.sh` (detects Debian/derivatives, Red Hat/derivatives, others; offers .deb, .rpm, AppImage or source) + `.deb` / `.rpm` / AppImage (amd64, arm64, armhf) + source `.tar.gz` |
-| **Docker / Portainer / Podman / NAS** | multi-arch image `ghcr.io/davidharputoglu/dogruluk:0.1.1` (amd64, arm/v7, arm64) + per-architecture `.tar.gz` archives for offline import (Synology, QNAP, TrueNAS, unRAID…) |
+| **Docker / Portainer / Podman / NAS** | multi-arch image `ghcr.io/davidharputoglu/dogruluk:0.1.2` (amd64, arm/v7, arm64) + per-architecture `.tar.gz` archives for offline import (Synology, QNAP, TrueNAS, unRAID…) |
 | **Raspberry Pi 3 (ARMv7) and ARM64** | via armhf/arm64 `.deb`, `install.sh`, or the `linux/arm/v7` Docker image |
 
 Express Linux/RPi installation:
@@ -63,6 +63,24 @@ Custom local domain: set `DOGRULUK_DOMAIN=toto.com` in `.env` or Portainer (or
 `bash scripts/install_docker.sh --domain toto.com`), then point `toto.com` to
 the server IP in your local DNS (router, Pi-hole) or hosts file to open
 `http://toto.com:8000`. Use `DOGRULUK_PORT=80` for `http://toto.com`.
+
+### Automatic silent updates (enabled by default)
+
+- **Docker / Portainer**: the `docker-compose.yml` includes Watchtower
+  (`nickfedor/watchtower`). It pulls the `:latest` image and recreates the
+  container automatically (hourly by default). Disable with
+  `DOGRULUK_AUTO_UPDATE=false` in `.env` or Portainer.
+- **Podman**: label `io.containers.autoupdate=registry` and a systemd timer
+  `dogruluk-update.timer` (created by `install_docker.sh`) that pulls the image
+  hourly and recreates the container only when the image changed.
+- **Windows and Linux (.deb, .rpm, AppImage, source)**: the application checks
+  the official GitHub release every 6 hours, downloads the matching file,
+  verifies its SHA-256 checksum (`SHA256SUMS`), installs it silently and restarts
+  (no browser tab, no question). On Windows an
+  administrator approval (UAC) may appear if the app is not running as
+  administrator. Disable with `VDF_AUTO_UPDATE=0`.
+- State is visible in `/api/info` (`auto_update` field).
+- Only files from the official releases of `davidharputoglu/dogruluk` are used.
 
 ### Persistent settings ("Settings" page)
 
@@ -96,7 +114,7 @@ affiliated with nor endorsed by Point.P or any other supplier.
 
 **Doğruluk — vérificateur de devis & factures, tous fournisseurs**
 
-**Version 0.1.1 (ajoute le nom de domaine local facultatif dans les paramètres Docker/Portainer)**
+**Version 0.1.2 (ajoute la mise à jour automatique silencieuse et la vérification SHA-256 des téléchargements)**
 **Éditeur : David HARPUTOGLU — aidé par IA · Contact : kasparof57@gmail.com**
 **Dépôt public : https://github.com/davidharputoglu/dogruluk**
 
@@ -130,9 +148,9 @@ Le workflow `.github/workflows/build.yml` construit automatiquement, pour chaque
 
 | Plateforme | Artefacts |
 |---|---|
-| **Windows** | installeur personnalisé `dogruluk-0.1.1-setup.exe` (14 langues de l'application : EN, FR, AR, IT, ES, PT + toutes les langues turciques ; dossier, composants, port, Python si absent) + `dogruluk-0.1.1-windows-portable.zip` |
+| **Windows** | installeur personnalisé `dogruluk-0.1.2-setup.exe` (14 langues de l'application : EN, FR, AR, IT, ES, PT + toutes les langues turciques ; dossier, composants, port, Python si absent) + `dogruluk-0.1.2-windows-portable.zip` |
 | **Linux** | `install.sh` interactif (détecte Debian/dérivés, Red Hat/dérivés, autres ; propose .deb, .rpm, AppImage ou code source) + `.deb` / `.rpm` / AppImage (amd64, arm64, armhf) + code source `.tar.gz` |
-| **Docker / Portainer / Podman / NAS** | image multi-arch `ghcr.io/davidharputoglu/dogruluk:0.1.1` (amd64, arm/v7, arm64) + archives `.tar.gz` par architecture pour import hors-ligne (Synology, QNAP, TrueNAS, unRAID…) |
+| **Docker / Portainer / Podman / NAS** | image multi-arch `ghcr.io/davidharputoglu/dogruluk:0.1.2` (amd64, arm/v7, arm64) + archives `.tar.gz` par architecture pour import hors-ligne (Synology, QNAP, TrueNAS, unRAID…) |
 | **Raspberry Pi 3 (ARMv7) et ARM64** | via `.deb` armhf/arm64, `install.sh`, ou l'image Docker `linux/arm/v7` |
 
 Installation express Linux/RPi :
@@ -156,8 +174,28 @@ faites pointer `toto.com` vers l'IP du serveur dans votre DNS local (routeur,
 Pi-hole) ou fichier hosts pour ouvrir `http://toto.com:8000`. Utilisez
 `DOGRULUK_PORT=80` pour `http://toto.com`.
 
-Sans accès réseau : téléchargez `dogruluk_0.1.1_linux-<arch>.tar.gz` depuis la Release,
-puis `docker load < dogruluk_0.1.1_linux-amd64.tar.gz` (fonctionne aussi avec Podman :
+### Mise à jour automatique et silencieuse (activée par défaut)
+
+- **Docker / Portainer** : le fichier `docker-compose.yml` inclut Watchtower
+  (`nickfedor/watchtower`). Il tire l'image `:latest` et recrée le conteneur
+  automatiquement (toutes les heures par défaut). Désactivation :
+  `DOGRULUK_AUTO_UPDATE=false` dans `.env` ou Portainer.
+- **Podman** : label `io.containers.autoupdate=registry` et minuterie systemd
+  `dogruluk-update.timer` (créée par `install_docker.sh`) qui tire l'image
+  toutes les heures et ne recrée le conteneur que si l'image a changé.
+- **Windows et Linux (.deb, .rpm, AppImage, code source)** : l'application
+  vérifie la release GitHub officielle toutes les 6 heures, télécharge le
+  fichier adapté, vérifie son empreinte SHA-256 (`SHA256SUMS`), l'installe
+  silencieusement et redémarre (sans onglet navigateur ni question). Sous
+  Windows, une confirmation administrateur (UAC)
+  peut apparaître si l'application n'est pas lancée en administrateur.
+  Désactivation : `VDF_AUTO_UPDATE=0`.
+- L'état est visible dans `/api/info` (champ `auto_update`).
+- Seuls les fichiers des releases officielles de `davidharputoglu/dogruluk`
+  sont utilisés.
+
+Sans accès réseau : téléchargez `dogruluk_0.1.2_linux-<arch>.tar.gz` depuis la Release,
+puis `docker load < dogruluk_0.1.2_linux-amd64.tar.gz` (fonctionne aussi avec Podman :
 `podman load`).
 
 ### Réglages persistants (page « Paramètres »)
@@ -192,7 +230,7 @@ affilié ni cautionné par Point.P ou tout autre fournisseur.
 
 **Doğruluk — teklif ve fatura denetleyicisi, tüm tedarikçiler**
 
-**Sürüm 0.1.1 (Docker/Portainer ayarlarında isteğe bağlı yerel alan adı ekler)**
+**Sürüm 0.1.2 (otomatik sessiz güncellemeyi ve indirmelerin SHA-256 doğrulamasını ekler)**
 **Yayıncı: David HARPUTOGLU — yapay zekâ desteğiyle · İletişim: kasparof57@gmail.com**
 **Herkese açık depo: https://github.com/davidharputoglu/dogruluk**
 
@@ -223,9 +261,9 @@ Windows: `scripts/run_windows.bat` dosyasına çift tıklayın (Python 3.10+ ger
 
 | Platform | Artefaktlar |
 |---|---|
-| **Windows** | özelleştirilmiş `dogruluk-0.1.1-setup.exe` kurucusu (uygulamayla aynı 14 dil: EN, FR, AR, IT, ES, PT + tüm Türk dilleri; klasör, bileşenler, port, Python yoksa) + `dogruluk-0.1.1-windows-portable.zip` |
+| **Windows** | özelleştirilmiş `dogruluk-0.1.2-setup.exe` kurucusu (uygulamayla aynı 14 dil: EN, FR, AR, IT, ES, PT + tüm Türk dilleri; klasör, bileşenler, port, Python yoksa) + `dogruluk-0.1.2-windows-portable.zip` |
 | **Linux** | etkileşimli `install.sh` (Debian/türevleri, Red Hat/türevleri, diğerleri ; .deb, .rpm, AppImage veya kaynak seçimi) + `.deb` / `.rpm` / AppImage (amd64, arm64, armhf) + kaynak `.tar.gz` |
-| **Docker / Portainer / Podman / NAS** | çok mimarili imaj `ghcr.io/davidharputoglu/dogruluk:0.1.1` (amd64, arm/v7, arm64) + çevrimdışı içe aktarma için mimari başına `.tar.gz` arşivleri (Synology, QNAP, TrueNAS, unRAID…) |
+| **Docker / Portainer / Podman / NAS** | çok mimarili imaj `ghcr.io/davidharputoglu/dogruluk:0.1.2` (amd64, arm/v7, arm64) + çevrimdışı içe aktarma için mimari başına `.tar.gz` arşivleri (Synology, QNAP, TrueNAS, unRAID…) |
 | **Raspberry Pi 3 (ARMv7) ve ARM64** | armhf/arm64 `.deb`, `install.sh` veya `linux/arm/v7` Docker imajı ile |
 
 Hızlı Linux/RPi kurulumu:
@@ -248,6 +286,24 @@ ayarlayın (veya `bash scripts/install_docker.sh --domain toto.com`), ardından
 `toto.com` adını yerel DNS'inizde (yönlendirici, Pi-hole) veya hosts dosyanızda
 sunucu IP'sine yönlendirin: `http://toto.com:8000`. `http://toto.com` için
 `DOGRULUK_PORT=80` kullanın.
+
+### Otomatik ve sessiz güncelleme (varsayılan olarak açık)
+
+- **Docker / Portainer**: `docker-compose.yml` dosyası Watchtower
+  (`nickfedor/watchtower`) içerir. `:latest` imajını çeker ve kapsayıcıyı
+  otomatik olarak yeniden oluşturur (varsayılan: saatte bir). Kapatmak için
+  `.env` veya Portainer içinde `DOGRULUK_AUTO_UPDATE=false`.
+- **Podman**: `io.containers.autoupdate=registry` etiketi ve
+  `dogruluk-update.timer` systemd zamanlayıcısı (`install_docker.sh` oluşturur);
+  imajı saatte bir çeker ve yalnızca imaj değiştiyse kapsayıcıyı yeniden oluşturur.
+- **Windows ve Linux (.deb, .rpm, AppImage, kaynak kod)**: uygulama resmi
+  GitHub sürümünü 6 saatte bir denetler, uygun dosyayı indirir, SHA-256
+  doğrulamasını (`SHA256SUMS`) yapar, sessizce kurar ve yeniden başlatır
+  (tarayıcı sekmesi veya soru yok). Windows'ta uygulama
+  yönetici olarak çalışmıyorsa yönetici onayı (UAC) görünebilir. Kapatmak
+  için `VDF_AUTO_UPDATE=0`.
+- Durum `/api/info` içinde görünür (`auto_update` alanı).
+- Yalnızca `davidharputoglu/dogruluk` resmi sürümlerindeki dosyalar kullanılır.
 
 ### Kalıcı ayarlar («Ayarlar» sayfası)
 

@@ -12,7 +12,7 @@ from .config import APP_NAME, APP_TAGLINE, EDITION, VERSION, HOST, PORT, DOMAIN,
 from .db import init_db, get_db
 from .services import importing, exporting
 from .services.verification import verify_invoice, upsert_price_item, global_stats
-from . import i18n, settings as app_settings
+from . import i18n, settings as app_settings, updater
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -138,6 +138,7 @@ def license_page(request: Request):
 @app.on_event("startup")
 def _startup():
     init_db()
+    updater.start_background()
 
 
 # ---------------------------------------------------------------------------
@@ -293,7 +294,8 @@ def api_stats():
 def api_info():
     return {"app": APP_NAME, "version": VERSION, "edition": EDITION,
             "author": AUTHOR_NAME, "email": AUTHOR_EMAIL,
-            "credit": AUTHOR_CREDIT, "domain": DOMAIN}
+            "credit": AUTHOR_CREDIT, "domain": DOMAIN,
+            "auto_update": updater.status()}
 
 
 def run():

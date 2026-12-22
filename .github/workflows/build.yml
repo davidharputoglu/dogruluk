@@ -1,6 +1,6 @@
 name: build-packages
 
-# Doğruluk v0.1.1 — David HARPUTOGLU (aidé par IA)
+# Doğruluk v0.1.2 — David HARPUTOGLU (aidé par IA)
 # Construit à chaque tag v* :
 #   Windows  : installeur personnalisé .exe (Inno Setup 6) + version portable .zip
 #   Linux    : .deb / .rpm / AppImage (Python inclus) / installeur .sh interactif / code source
@@ -17,7 +17,7 @@ permissions:
   packages: write
 
 env:
-  VERSION: "0.1.1"          # version publique en cours
+  VERSION: "0.1.2"          # version publique en cours
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
@@ -288,6 +288,14 @@ jobs:
           cp scripts/install_docker.sh "install-docker.sh"
           cp docker-compose.yml "dogruluk-${VERSION}-docker-compose.yml"
 
+      - name: Générer les empreintes SHA-256 (SHA256SUMS)
+        run: |
+          set -euo pipefail
+          sha256sum *.deb *.rpm *.AppImage *-source.tar.gz *windows-portable.zip *.exe \
+            dogruluk_*.tar.gz dogruluk-*-docker-compose.yml install.sh install-docker.sh \
+            > SHA256SUMS
+          cat SHA256SUMS
+
       - uses: softprops/action-gh-release@v2
         with:
           files: |
@@ -301,11 +309,14 @@ jobs:
             dogruluk-*-docker-compose.yml
             install.sh
             install-docker.sh
+            SHA256SUMS
           body: |
             ## Doğruluk v${{ env.VERSION }}
             Vérificateur de devis & factures, tous fournisseurs — Excel/CSV, PDF, Factur-X, UBL, CII.
             Éditeur : **David HARPUTOGLU — aidé par IA** · Contact : kasparof57@gmail.com
-            Nouveauté 0.1.1 : nom de domaine local facultatif (`DOGRULUK_DOMAIN=toto.com`) dans Docker Compose, Podman et Portainer.
+            Nouveauté 0.1.2 : mise à jour automatique silencieuse (Windows, Linux, Docker, Podman, Portainer)
+            avec vérification de l'empreinte SHA-256 des fichiers téléchargés (`SHA256SUMS`).
+            Empreintes SHA-256 de tous les fichiers : `SHA256SUMS`.
 
             ### Windows
             - `dogruluk-${{ env.VERSION }}-setup.exe` : installeur personnalisé (langue, dossier, composants, port, Python si absent)

@@ -1,6 +1,6 @@
 @echo off
 rem ============================================================
-rem  Dogruluk v0.1.1 - demarrage rapide Windows (portable)
+rem  Dogruluk v0.1.2 - demarrage rapide Windows (portable)
 rem  Double-cliquez ce fichier (ou scripts\run_windows.bat).
 rem  Necessite Python 3.10+ (https://python.org, cocher
 rem  "Add python.exe to PATH").
@@ -29,7 +29,7 @@ if not exist ".venv" (
 echo [2/3] Installation des dependances...
 ".venv\Scripts\python" -m pip install --no-cache-dir -q -r requirements.txt
 
-echo [3/3] Demarrage de Dogruluk v0.1.1 sur http://localhost:%PORT%
+echo [3/3] Demarrage de Dogruluk v0.1.2 sur http://localhost:%PORT%
 echo (Fermez cette fenetre pour arreter le serveur.)
-start "" "http://localhost:%PORT%"
+if not defined VDF_SILENT start "" "http://localhost:%PORT%"
 ".venv\Scripts\python" -m uvicorn app.main:app --host 127.0.0.1 --port %PORT%

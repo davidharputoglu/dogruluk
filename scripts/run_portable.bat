@@ -1,6 +1,6 @@
 @echo off
 rem ============================================================
-rem  Dogruluk v0.1.1 - demarrage (installe ou version portable)
+rem  Dogruluk v0.1.2 - demarrage (installe ou version portable)
 rem  David HARPUTOGLU - aide par IA - kasparof57@gmail.com
 rem ============================================================
 cd /d "%~dp0"
@@ -25,6 +25,6 @@ echo [2/3] Verification des dependances...
 ".venv\Scripts\python" -c "import uvicorn, fastapi" >nul 2>nul || \
   ".venv\Scripts\python" -m pip install --no-cache-dir -q -r requirements.txt
 
-echo [3/3] Demarrage de Dogruluk v0.1.1 - http://localhost:8000
-start "" http://localhost:8000
+echo [3/3] Demarrage de Dogruluk v0.1.2 - http://localhost:8000
+if not defined VDF_SILENT start "" http://localhost:8000
 ".venv\Scripts\python" -m uvicorn app.main:app --host 127.0.0.1 --port 8000

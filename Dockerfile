@@ -13,7 +13,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     VDF_EXPORT_DIR=/exports \
     VDF_EDITION=public \
     VDF_APP_NAME="" \
-    VDF_DOMAIN=""
+    VDF_DOMAIN="" \
+    VDF_IN_DOCKER=1 \
+    VDF_AUTO_UPDATE=1
 
 WORKDIR /srv/app
 

@@ -17,7 +17,7 @@
 set -euo pipefail
 
 APP="dogruluk"
-VERSION="${DOGRULUK_VERSION:-0.1.1}"
+VERSION="${DOGRULUK_VERSION:-0.1.2}"
 TAG="${DOGRULUK_TAG:-v${VERSION}}"
 REPO_SLUG="${DOGRULUK_REPO_SLUG:-davidharputoglu/dogruluk}"
 RELEASE_URL="${DOGRULUK_RELEASE_URL:-https://github.com/${REPO_SLUG}/releases/download/${TAG}}"
@@ -258,6 +258,8 @@ Environment=VDF_EXPORT_DIR=${DATA_DIR}/exports
 Environment=VDF_HOST=0.0.0.0
 Environment=VDF_PORT=${PORT}
 Environment=VDF_EDITION=public
+Environment=VDF_AUTO_UPDATE=${VDF_AUTO_UPDATE:-1}
+Environment=VDF_UPDATE_INTERVAL=21600
 ExecStart=/usr/bin/dogruluk
 WorkingDirectory=${INSTALL_DIR}
 Restart=on-failure
@@ -492,7 +494,8 @@ main() {
     echo "  Service : systemctl status dogruluk"
     echo "  Le premier démarrage installe les dépendances Python (1 à 3 minutes)."
   fi
-  echo "  Mise à jour : même commande d'installation   |   Désinstallation : sudo bash install.sh --remove"
+  echo "  Mise à jour automatique silencieuse activée (vérification toutes les 6 h ; VDF_AUTO_UPDATE=0 pour désactiver)."
+  echo "  Désinstallation : sudo bash install.sh --remove"
   echo "  Crédit obligatoire : David HARPUTOGLU — aidé par IA"
 }
 

@@ -1,10 +1,10 @@
-; Doğruluk v0.1.1 — installeur Windows personnalisé (Inno Setup 6.3+)
+; Doğruluk v0.1.2 — installeur Windows personnalisé (Inno Setup 6.3+)
 ; Éditeur : David HARPUTOGLU — aidé par IA — kasparof57@gmail.com
 ; Personnalisation : langue, dossier de destination, composants, port du serveur local.
 ; Les fichiers de langue .isl sont fournis dans le sous-dossier languages\ du dépôt.
 
 #define MyAppName "Doğruluk"
-#define MyAppVersion "0.1.1"
+#define MyAppVersion "0.1.2"
 #define MyAppPublisher "David HARPUTOGLU"
 #define MyAppURL "https://github.com/davidharputoglu/dogruluk"
 
@@ -30,6 +30,8 @@ WizardStyle=modern
 LicenseFile=..\..\LICENSE
 InfoBeforeFile=avant-installation.txt
 DisableWelcomePage=no
+CloseApplications=yes
+RestartApplications=no
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
 UninstallDisplayIcon={app}\installer\windows\dogruluk.ico
@@ -73,6 +75,7 @@ Source: "..\..\samples\*"; DestDir: "{app}\samples"; Components: app_samples; Fl
 Source: "..\..\LICENSE"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "..\..\NOTICE"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "run_portable.bat"; DestDir: "{app}"; Components: app; Flags: ignoreversion
+Source: "restart_silent.bat"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "dogruluk.ico"; DestDir: "{app}\installer\windows"; Components: app; Flags: ignoreversion
 
 [Dirs]
@@ -94,6 +97,9 @@ Root: HKCU; Subkey: "Software\{#MyAppName}"; ValueType: string; ValueName: "Lang
 Filename: "{app}\run_portable.bat"; \
   Description: "Lancer {#MyAppName} maintenant"; \
   Flags: nowait postinstall skipifsilent; Components: app
+; Mise a jour silencieuse : redemarre le serveur sans ouvrir de fenetre ni de navigateur.
+Filename: "{app}\restart_silent.bat"; \
+  Flags: nowait skipifnotsilent; Components: app
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\.venv"
@@ -237,15 +243,20 @@ var
   Port, PortFile: String;
 begin
   if CurStep = ssPostInstall then begin
-    Port := Trim(PortPage.Values[0]);
-    if Port = '' then Port := '8000';
     PortFile := ExpandConstant('{app}\port.txt');
-    SaveStringToFile(PortFile, Port, False);
+    // Mise a jour silencieuse : conserver le port deja choisi.
+    if not (WizardSilent() and FileExists(PortFile)) then begin
+      Port := Trim(PortPage.Values[0]);
+      if Port = '' then Port := '8000';
+      SaveStringToFile(PortFile, Port, False);
+    end;
 
     if WizardIsComponentSelected('deps_python') then
       EnsurePython();
 
-    if WizardIsComponentSelected('deps_venv') then
+    // Ne pas recreer l'environnement Python pendant une mise a jour silencieuse.
+    if WizardIsComponentSelected('deps_venv') and
+       not (WizardSilent() and FileExists(ExpandConstant('{app}\.venv\Scripts\python.exe'))) then
       CreateVenv();
   end;
 end;

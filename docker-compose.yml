@@ -7,11 +7,18 @@
 # dans Portainer (Stacks → Add stack → Environment variables).
 # Nom de domaine local facultatif : DOGRULUK_DOMAIN=toto.com (faites pointer
 # toto.com vers l'IP du serveur dans votre DNS local ou fichier hosts).
+# Mise à jour automatique silencieuse : Watchtower (service ci-dessous) tire la
+# nouvelle image et recrée le conteneur. DOGRULUK_AUTO_UPDATE=false pour désactiver.
+# Podman : label io.containers.autoupdate=registry + minuterie systemd dogruluk-update.timer
+# (install_docker.sh l'installe ; sans systemd, ajoutez le script dogruluk-update.sh à cron).
 # Installation guidée : bash scripts/install_docker.sh (option --domain)
 services:
   dogruluk:
-    image: ${DOGRULUK_IMAGE:-ghcr.io/davidharputoglu/dogruluk:0.1.1}
+    image: ${DOGRULUK_IMAGE:-ghcr.io/davidharputoglu/dogruluk:latest}
     container_name: ${DOGRULUK_CONTAINER_NAME:-dogruluk}
+    labels:
+      com.centurylinklabs.watchtower.enable: "${DOGRULUK_AUTO_UPDATE:-true}"
+      io.containers.autoupdate: "registry"
     environment:
       VDF_EDITION: ${VDF_EDITION:-public}
       VDF_APP_NAME: ${VDF_APP_NAME:-Doğruluk}
@@ -21,11 +28,24 @@ services:
       VDF_PORT: 8000
       VDF_DATA_DIR: /data
       VDF_EXPORT_DIR: /exports
+      VDF_AUTO_UPDATE: ${DOGRULUK_AUTO_UPDATE:-true}
     ports:
       - "${DOGRULUK_PORT:-8000}:8000"
     volumes:
       - dogruluk_data:/data
       - dogruluk_exports:/exports
+    restart: unless-stopped
+
+  watchtower:
+    image: ${DOGRULUK_WATCHTOWER_IMAGE:-nickfedor/watchtower:latest}
+    container_name: ${DOGRULUK_WATCHTOWER_NAME:-dogruluk-watchtower}
+    environment:
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_CLEANUP: "true"
+      WATCHTOWER_POLL_INTERVAL: ${DOGRULUK_WATCHTOWER_INTERVAL:-3600}
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
 
 volumes:

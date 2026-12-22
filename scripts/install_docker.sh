@@ -13,16 +13,20 @@
 #   bash install_docker.sh                       # interactif, image ghcr.io
 #   bash install_docker.sh --port 8080           # port personnalisé
 #   bash install_docker.sh --domain toto.com     # nom de domaine local
-#   bash install_docker.sh --offline dogruluk-0.1.1_linux-armv7.tar.gz
+#   bash install_docker.sh --offline dogruluk-0.1.2_linux-armv7.tar.gz
 #   bash install_docker.sh --runtime podman
 #   bash install_docker.sh --portainer           # génère une pile pour Portainer
 #   bash install_docker.sh --remove              # arrête et supprime le conteneur
 set -euo pipefail
 
 APP="dogruluk"
-VERSION="${DOGRULUK_VERSION:-0.1.1}"
-IMAGE="${DOGRULUK_IMAGE:-ghcr.io/davidharputoglu/dogruluk:${VERSION}}"
-CONTAINER_NAME="dogruluk"
+VERSION="${DOGRULUK_VERSION:-0.1.2}"
+IMAGE="${DOGRULUK_IMAGE:-}"
+IMAGE_BASE="ghcr.io/davidharputoglu/dogruluk"
+WATCHTOWER_IMAGE="${DOGRULUK_WATCHTOWER_IMAGE:-nickfedor/watchtower:latest}"
+WATCHTOWER_INTERVAL="${DOGRULUK_WATCHTOWER_INTERVAL:-3600}"
+CONTAINER_NAME="${DOGRULUK_CONTAINER_NAME:-dogruluk}"
+WATCHTOWER_NAME="${DOGRULUK_WATCHTOWER_NAME:-dogruluk-watchtower}"
 DEFAULT_PORT="8000"
 PORT=""
 DOMAIN="${DOGRULUK_DOMAIN:-}"
@@ -31,6 +35,7 @@ TOLERANCE="0.01"
 EDITION="public"
 RUNTIME="auto"
 OFFLINE=""
+AUTO_UPDATE="${DOGRULUK_AUTO_UPDATE:-1}"
 STACK_ONLY=0
 REMOVE=0
 ASSUME_YES=0
@@ -55,6 +60,7 @@ Options :
   --tolerance <montant>            Tolérance d'arrondi (défaut : ${TOLERANCE})
   --edition <public|prive>         Édition (défaut : ${EDITION})
   --offline <fichier.tar.gz>       Importer une image hors-ligne (archives de la release)
+  --no-auto-update                 Désactiver la mise à jour automatique silencieuse
   --portainer, --stack             Générer la pile pour Portainer (sans démarrer)
   --dir <dossier>                  Dossier du fichier compose
   --remove, --uninstall            Arrêter et supprimer le conteneur (données conservées)
@@ -155,42 +161,67 @@ choose_values() {
       die "Nom de domaine trop long : ${DOMAIN}"
     fi
   fi
+  case "$AUTO_UPDATE" in
+    0|false|no|off|False|Non) AUTO_UPDATE=0 ;;
+    *) AUTO_UPDATE=1 ;;
+  esac
   if interactive_allowed; then
     APP_NAME="$(ask "Nom affiché de l'application [${APP_NAME}] : " "$APP_NAME")"
     TOLERANCE="$(ask "Tolérance d'arrondi en devise [${TOLERANCE}] : " "$TOLERANCE")"
   fi
 }
 
+resolve_image() {
+  if [ -n "$IMAGE" ]; then return; fi
+  if [ -n "$OFFLINE" ]; then
+    IMAGE="${IMAGE_BASE}:${VERSION}"
+  else
+    IMAGE="${IMAGE_BASE}:latest"
+  fi
+}
+
 write_compose() {
   mkdir -p "$INSTALL_DIR"
+  resolve_image
   local f="${INSTALL_DIR}/docker-compose.yml"
-  cat > "$f" <<EOF
-# Doğruluk ${VERSION} — fichier généré par scripts/install_docker.sh
-# Compatible Docker Compose, Podman Compose et Portainer (Stacks → Add stack).
-services:
-  ${APP}:
-    image: ${IMAGE}
-    container_name: ${CONTAINER_NAME}
-    environment:
-      VDF_EDITION: "${EDITION}"
-      VDF_APP_NAME: "${APP_NAME}"
-      VDF_DOMAIN: "${DOMAIN}"
-      VDF_TOLERANCE: "${TOLERANCE}"
-      VDF_HOST: 0.0.0.0
-      VDF_PORT: 8000
-      VDF_DATA_DIR: /data
-      VDF_EXPORT_DIR: /exports
-    ports:
-      - "${PORT}:8000"
-    volumes:
-      - dogruluk_data:/data
-      - dogruluk_exports:/exports
-    restart: unless-stopped
-
-volumes:
-  dogruluk_data:
-  dogruluk_exports:
-EOF
+  local labels="" watchtower_service="" auto_flag="false"
+  if [ "$AUTO_UPDATE" -eq 1 ]; then
+    auto_flag="true"
+    if [ "$RUNTIME" = "podman" ]; then
+      labels="    labels:\n      io.containers.autoupdate: \"registry\""
+    else
+      labels="    labels:\n      com.centurylinklabs.watchtower.enable: \"true\"\n      io.containers.autoupdate: \"registry\""
+      watchtower_service="\n  ${WATCHTOWER_NAME}:\n    image: ${WATCHTOWER_IMAGE}\n    container_name: ${WATCHTOWER_NAME}\n    environment:\n      WATCHTOWER_LABEL_ENABLE: \"true\"\n      WATCHTOWER_CLEANUP: \"true\"\n      WATCHTOWER_POLL_INTERVAL: \"${WATCHTOWER_INTERVAL}\"\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n    restart: unless-stopped\n"
+    fi
+  fi
+  {
+    printf '# Doğruluk %s — fichier généré par scripts/install_docker.sh\n' "$VERSION"
+    printf '# Compatible Docker Compose, Podman Compose et Portainer (Stacks → Add stack).\n'
+    printf '# Mise à jour automatique silencieuse : %s\n' "$([ "$AUTO_UPDATE" -eq 1 ] && echo activée || echo désactivée)"
+    printf 'services:\n'
+    printf '  %s:\n' "$APP"
+    printf '    image: %s\n' "$IMAGE"
+    printf '    container_name: %s\n' "$CONTAINER_NAME"
+    if [ -n "$labels" ]; then printf '%b\n' "$labels"; fi
+    printf '    environment:\n'
+    printf '      VDF_EDITION: "%s"\n' "$EDITION"
+    printf '      VDF_APP_NAME: "%s"\n' "$APP_NAME"
+    printf '      VDF_DOMAIN: "%s"\n' "$DOMAIN"
+    printf '      VDF_TOLERANCE: "%s"\n' "$TOLERANCE"
+    printf '      VDF_HOST: 0.0.0.0\n'
+    printf '      VDF_PORT: 8000\n'
+    printf '      VDF_DATA_DIR: /data\n'
+    printf '      VDF_EXPORT_DIR: /exports\n'
+    printf '      VDF_AUTO_UPDATE: "%s"\n' "$auto_flag"
+    printf '    ports:\n'
+    printf '      - "%s:8000"\n' "$PORT"
+    printf '    volumes:\n'
+    printf '      - dogruluk_data:/data\n'
+    printf '      - dogruluk_exports:/exports\n'
+    printf '    restart: unless-stopped\n'
+    if [ -n "$watchtower_service" ]; then printf '%b' "$watchtower_service"; fi
+    printf '\nvolumes:\n  dogruluk_data:\n  dogruluk_exports:\n'
+  } > "$f"
   printf '%s' "$f"
 }
 
@@ -235,9 +266,83 @@ show_url() {
   fi
   info "Fichier compose : ${INSTALL_DIR}/docker-compose.yml"
   info "Données : volumes Docker dogruluk_data et dogruluk_exports (conservés aux mises à jour)."
+  if [ "$AUTO_UPDATE" -eq 1 ]; then
+    if [ "$RUNTIME" = "podman" ]; then
+      info "Mise à jour automatique silencieuse : minuterie systemd dogruluk-update.timer (vérification horaire)."
+    else
+      info "Mise à jour automatique silencieuse : Watchtower (vérification toutes les ${WATCHTOWER_INTERVAL} s)."
+    fi
+  else
+    info "Mise à jour automatique silencieuse : désactivée."
+  fi
   info "Arrêt : ${COMPOSE[*]} -f \"${INSTALL_DIR}/docker-compose.yml\" down"
   info "Suppression : bash install_docker.sh --remove"
   info "Portainer : collez le fichier compose dans Stacks → Add stack (ou --portainer)."
+}
+
+enable_podman_auto_update() {
+  [ "$RUNTIME" = "podman" ] || return 0
+  [ "$AUTO_UPDATE" -eq 1 ] || return 0
+  local script="${INSTALL_DIR}/dogruluk-update.sh"
+  cat > "$script" <<EOF
+#!/bin/sh
+# Doğruluk — mise a jour automatique de l'image (Podman, genere par install_docker.sh)
+set -e
+cd "${INSTALL_DIR}"
+IMAGE="${IMAGE}"
+before="\$(podman image inspect "\$IMAGE" --format '{{.Id}}' 2>/dev/null || true)"
+podman pull -q "\$IMAGE" >/dev/null
+after="\$(podman image inspect "\$IMAGE" --format '{{.Id}}' 2>/dev/null || true)"
+if [ -n "\$after" ] && [ "\$after" != "\$before" ]; then
+  ${COMPOSE[*]} -f docker-compose.yml up -d --force-recreate
+fi
+EOF
+  chmod 755 "$script"
+  if ! command -v systemctl >/dev/null 2>&1 || [ ! -d /run/systemd/system ]; then
+    warn "systemd est absent : ajoutez ${script} à cron pour la mise à jour automatique."
+    return 0
+  fi
+  local unit_dir svc timer
+  if [ "$(id -u)" -eq 0 ]; then
+    unit_dir="/etc/systemd/system"
+  else
+    unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+    mkdir -p "$unit_dir"
+  fi
+  svc="${unit_dir}/dogruluk-update.service"
+  timer="${unit_dir}/dogruluk-update.timer"
+  cat > "$svc" <<EOF
+[Unit]
+Description=Doğruluk — mise a jour automatique de l'image (Podman)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=${script}
+EOF
+  cat > "$timer" <<EOF
+[Unit]
+Description=Doğruluk — verification horaire de l'image (Podman)
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=300
+Unit=dogruluk-update.service
+
+[Install]
+WantedBy=timers.target
+EOF
+  if [ "$(id -u)" -eq 0 ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl enable --now dogruluk-update.timer >/dev/null 2>&1 || \
+      warn "Impossible d'activer dogruluk-update.timer : lancez 'sudo systemctl enable --now dogruluk-update.timer'."
+  else
+    systemctl --user daemon-reload >/dev/null 2>&1 || true
+    systemctl --user enable --now dogruluk-update.timer >/dev/null 2>&1 || \
+      warn "Impossible d'activer la minuterie utilisateur : lancez 'systemctl --user enable --now dogruluk-update.timer'."
+  fi
 }
 
 remove_stack() {
@@ -273,6 +378,7 @@ main() {
       --edition=*) EDITION="${1#*=}"; shift ;;
       --offline) OFFLINE="${2:?Option --offline : valeur manquante}"; shift 2 ;;
       --offline=*) OFFLINE="${1#*=}"; shift ;;
+      --no-auto-update) AUTO_UPDATE=0; shift ;;
       --portainer|--stack) STACK_ONLY=1; shift ;;
       --dir) INSTALL_DIR="${2:?Option --dir : valeur manquante}"; shift 2 ;;
       --dir=*) INSTALL_DIR="${1#*=}"; shift ;;
@@ -294,6 +400,7 @@ main() {
   choose_values
 
   if [ "$STACK_ONLY" -eq 1 ]; then
+    if [ "$RUNTIME" = "auto" ]; then RUNTIME="docker"; fi
     local f
     f="$(write_compose)"
     ok "Pile Portainer générée : ${f}"
@@ -308,18 +415,25 @@ main() {
     if [ -n "$DOMAIN" ]; then
       echo "Domaine local : ${DOMAIN} (pointez ce nom vers l'IP du serveur dans votre DNS local ou fichier hosts)."
     fi
+    if [ "$AUTO_UPDATE" -eq 1 ]; then
+      echo "Mise à jour automatique silencieuse : Watchtower inclus dans la pile."
+    else
+      echo "Mise à jour automatique silencieuse : désactivée."
+    fi
     exit 0
   fi
 
   detect_runtime
   detect_compose
   check_engine
+  resolve_image
   prepare_image
 
   local f
   f="$(write_compose)"
   info "Démarrage du conteneur ..."
   "${COMPOSE[@]}" -f "$f" up -d
+  enable_podman_auto_update
   show_url
 }
 
