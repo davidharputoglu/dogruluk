@@ -206,14 +206,15 @@ jobs:
           }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" $iss
           if ($LASTEXITCODE -ne 0) { throw "Échec de la compilation Inno Setup" }
-          Get-ChildItem installer\windows\Output
+          Copy-Item installer\windows\Output\*.exe .
+          Get-ChildItem dogruluk-*.exe
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
             dogruluk-*-windows-portable.zip
-            installer/windows/Output/*.exe
+            dogruluk-*-setup.exe
           if-no-files-found: error
 
   # ---------------- 3. Docker multi-arch (amd64/armv7/arm64) --------------- #
@@ -263,9 +264,22 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+
+      - name: Télécharger les paquets Linux
+        uses: actions/download-artifact@v4
         with:
+          pattern: linux-*
           merge-multiple: true
+
+      - name: Télécharger l'installeur Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: windows
+
+      - name: Télécharger les images Docker
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-images
 
       - name: Préparer les fichiers autonomes (installeur .sh, compose)
         run: |
