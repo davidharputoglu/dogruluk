@@ -206,6 +206,52 @@ asset_path() {
   return 1
 }
 
+sha256_file() {
+  local file="$1" out=""
+  if command -v sha256sum >/dev/null 2>&1; then
+    out="$(sha256sum "$file" | awk '{print $1}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    out="$(shasum -a 256 "$file" | awk '{print $1}')"
+  elif command -v openssl >/dev/null 2>&1; then
+    out="$(openssl dgst -sha256 "$file" | awk '{print $NF}')"
+  else
+    die "sha256sum, shasum ou openssl requis pour vérifier l'empreinte SHA-256."
+  fi
+  printf '%s' "$out" | tr 'A-F' 'a-f'
+}
+
+verify_sha256() {
+  local name="$1" file="$2" sums="" tmp=0 expected actual
+  if ! sums="$(asset_path "SHA256SUMS")"; then
+    sums="$(mktemp)"
+    tmp=1
+    info "Téléchargement de SHA256SUMS ..."
+    if command -v curl >/dev/null 2>&1; then
+      if ! curl -fsSL --retry 3 --connect-timeout 20 -o "$sums" "${RELEASE_URL}/SHA256SUMS"; then
+        rm -f "$sums" "$file"
+        die "Fichier SHA256SUMS introuvable : vérification SHA-256 impossible pour ${name}."
+      fi
+    else
+      if ! wget -q -O "$sums" "${RELEASE_URL}/SHA256SUMS"; then
+        rm -f "$sums" "$file"
+        die "Fichier SHA256SUMS introuvable : vérification SHA-256 impossible pour ${name}."
+      fi
+    fi
+  fi
+  expected="$(awk -v name="$name" '{ f=$2; sub(/^\*/, "", f); sub(/^\.\//, "", f) } f == name { print tolower($1); exit }' "$sums")"
+  if [ "$tmp" -eq 1 ]; then rm -f "$sums"; fi
+  if [ -z "$expected" ]; then
+    rm -f "$file"
+    die "Empreinte SHA-256 absente de SHA256SUMS pour ${name} : installation refusée."
+  fi
+  actual="$(sha256_file "$file")"
+  if [ "$actual" != "$expected" ]; then
+    rm -f "$file"
+    die "Empreinte SHA-256 incorrecte pour ${name} (attendu ${expected}, obtenu ${actual}) : installation refusée."
+  fi
+  info "Empreinte SHA-256 vérifiée : ${name}"
+}
+
 fetch_asset() {
   local name="$1" dest="$2" src
   if src="$(asset_path "$name")"; then
@@ -221,6 +267,7 @@ fetch_asset() {
   else
     wget -O "$dest" "${RELEASE_URL}/${name}" || die "Téléchargement impossible : ${RELEASE_URL}/${name}"
   fi
+  verify_sha256 "$name" "$dest"
 }
 
 stop_old_service() {
